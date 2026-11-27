@@ -1,0 +1,57 @@
+# KPSS İlan Defteri
+
+KPSS ilanlarının son başvuru tarihlerini, başvurduğun ve başvurmadığın ilanları,
+başvuru adımlarını takip eden küçük bir web sitesi. Her kullanıcı e-posta ve şifreyle
+hesap açar ve yalnızca kendi ilanlarını görür.
+
+- Site: düz HTML/CSS/JS (derleme adımı yok) → **Vercel**
+- Giriş + veritabanı: **Supabase** (ücretsiz plan yeterli)
+
+## Kurulum (bir kerelik, ~10 dakika)
+
+### 1. Supabase projesi
+1. <https://supabase.com> → ücretsiz hesap aç → **New project**.
+2. Proje açılınca soldan **SQL Editor** → **New query** → `supabase/schema.sql`
+   dosyasının içeriğini yapıştır → **Run**.
+3. **Project Settings → API** sayfasından iki değeri al:
+   - `Project URL`
+   - `anon` `public` anahtarı
+4. Bu değerleri `config.js` dosyasına yaz ve kaydet.
+   (`service_role` anahtarını asla yazma.)
+
+### 2. Vercel'e yayınla
+1. Bu depoyu GitHub'a gönder (zaten oradaysa geç).
+2. <https://vercel.com> → **Add New → Project** → bu depoyu seç.
+3. Framework Preset: **Other**. Build komutu ve çıktı klasörü boş kalsın → **Deploy**.
+4. Vercel sana `https://...vercel.app` gibi bir adres verir.
+
+### 3. Supabase'e site adresini tanıt
+**Authentication → URL Configuration**:
+- **Site URL**: Vercel adresin (örn. `https://kpss-ilan-defteri.vercel.app`)
+- **Redirect URLs**: aynı adresi ekle.
+
+Bu ayar, onay e-postasındaki ve şifre sıfırlama e-postasındaki bağlantıların
+senin sitene dönmesini sağlar.
+
+### İsteğe bağlı
+- **E-posta onayını kapatmak**: Authentication → Providers → Email → "Confirm email"
+  kapatılırsa arkadaşların hesap açar açmaz girebilir.
+- Supabase'in ücretsiz e-posta gönderimi saatte birkaç e-postayla sınırlıdır; çok
+  kişi aynı anda kayıt olacaksa onayı kapatmak işini kolaylaştırır.
+- Ücretsiz Supabase projeleri bir hafta hiç kullanılmazsa duraklatılır; panelden
+  tek tıkla yeniden başlatılır, veriler silinmez.
+
+## Dosyalar
+| Dosya | Ne işe yarar |
+|---|---|
+| `index.html` | Sayfa yapısı (giriş ekranı + uygulama) |
+| `style.css` | Tasarım (açık/koyu tema, telefon ve bilgisayar) |
+| `app.js` | Giriş, ilan ekleme/düzenleme, gruplama, hatırlatmalar |
+| `config.js` | Supabase adresi ve anahtarı |
+| `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
+
+## Yerelde denemek
+```bash
+python3 -m http.server 8000
+```
+Sonra tarayıcıda `http://localhost:8000` aç (Supabase'de Redirect URLs'e bu adresi de ekle).
