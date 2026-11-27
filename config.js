@@ -1,8 +1,8 @@
 // Supabase projenin bilgileri (Supabase > Project Settings > API).
-// "anon public" anahtarı tarayıcıda görünmek için yapılmıştır; veriler
+// "publishable" (anon public) anahtarı tarayıcıda görünmek için yapılmıştır; veriler
 // veritabanındaki satır güvenliği (RLS) kurallarıyla korunur.
-// "service_role" anahtarını ASLA buraya yazma.
+// "sb_secret_" / "service_role" anahtarını ASLA buraya yazma.
 window.KPSS_CONFIG = {
   supabaseUrl: "https://fjnhwiqnbjrwzucalucr.supabase.co",
-  supabaseAnonKey: "BURAYA_ANON_KEY",   // sb_publishable_... ile başlayan anahtar
+  supabaseAnonKey: "sb_publishable_3x1nOd2vutHxov4mpN-gzA_Z_0aVwG3",
 };
