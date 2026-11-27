@@ -211,15 +211,14 @@
 
   function calUrl(it) {
     const d = parse(it.sonBasvuru); if (!d) return null;
-    const ymd = (x) => iso(x).replace(/-/g, "");
-    const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    const ymd = iso(d).replace(/-/g, "");
     const details = [
       `${it.kurum || ""} – ${it.kadro || ""}`,
       it.puanTuru ? `Puan: ${it.puanTuru}${num(it.minPuan) != null ? " ≥ " + fN(num(it.minPuan)) : ""}` : null,
       safeUrl(it.link) ? `İlan: ${safeUrl(it.link)}` : null,
       `Takip: ${location.origin}`,
     ].filter(Boolean).join("\n");
-    const q = new URLSearchParams({ action: "TEMPLATE", text: `Son başvuru: ${it.kadro || "KPSS ilanı"}`, dates: `${ymd(d)}/${ymd(next)}`, details });
+    const q = new URLSearchParams({ action: "TEMPLATE", text: `Son gün: ${it.kadro || "KPSS ilanı"} başvurusu`, dates: `${ymd}T130000/${ymd}T133000`, ctz: "Europe/Istanbul", details });
     return "https://calendar.google.com/calendar/render?" + q.toString();
   }
 
