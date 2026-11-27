@@ -218,4 +218,3 @@ a.ext:hover { text-decoration: underline; }
 }
 .who { font-size: 13px; color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 620px) { .who { display: none; } }
-a.btn { text-decoration: none; color: inherit; }

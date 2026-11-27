@@ -209,19 +209,6 @@
     return h("div", { class: "item" + (open ? " open" : "") }, r, open ? detail(it) : null);
   }
 
-  function calUrl(it) {
-    const d = parse(it.sonBasvuru); if (!d) return null;
-    const ymd = iso(d).replace(/-/g, "");
-    const details = [
-      `${it.kurum || ""} – ${it.kadro || ""}`,
-      it.puanTuru ? `Puan: ${it.puanTuru}${num(it.minPuan) != null ? " ≥ " + fN(num(it.minPuan)) : ""}` : null,
-      safeUrl(it.link) ? `İlan: ${safeUrl(it.link)}` : null,
-      `Takip: ${location.origin}`,
-    ].filter(Boolean).join("\n");
-    const q = new URLSearchParams({ action: "TEMPLATE", text: `Son gün: ${it.kadro || "KPSS ilanı"} başvurusu`, dates: `${ymd}T130000/${ymd}T133000`, ctz: "Europe/Istanbul", details });
-    return "https://calendar.google.com/calendar/render?" + q.toString();
-  }
-
   function detail(it) {
     const st = steps(it);
     const facts = [
@@ -231,7 +218,6 @@
       ["Senin puanın", it.puanTuru && num(scores[it.puanTuru]) != null ? `${it.puanTuru}: ${fN(num(scores[it.puanTuru]))}` : null],
     ].filter((f) => f[1]);
     const link = safeUrl(it.link);
-    const cal = calUrl(it);
     const sel = h("select", { "aria-label": "Durum", onchange: (e) => setStatus(it, e.target.value) },
       DURUMLAR.map(([v, t]) => { const o = h("option", { value: v }, t); if (v === durumOf(it)) o.selected = true; return o; }));
     return h("div", { class: "detail" },
@@ -246,7 +232,6 @@
       it.not ? h("p", { class: "note" }, it.not) : null,
       h("div", { class: "dactions" }, sel,
         h("button", { class: "btn", type: "button", onclick: () => openForm(it) }, "Düzenle"),
-        cal && isOpen(it) ? h("a", { class: "btn", href: cal, target: "_blank", rel: "noopener", title: "Son başvuru gününü Google Takvim'e ekle" }, "Takvime ekle ↗") : null,
         link ? h("a", { class: "ext", href: link, target: "_blank", rel: "noopener" }, "İlanı aç ↗") : null));
   }
 
