@@ -1,0 +1,522 @@
+<title>KPSS İlan Defteri</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap&subset=latin-ext">
+<style>
+/* Layout: one column "dosya" — summary strip, filters, then posting cards with a date tab on the left and a purple ink stamp once applied. */
+:root {
+  --bg: #eef1f4;
+  --paper: #ffffff;
+  --ink: #18223a;
+  --muted: #5d6779;
+  --line: #d6dce5;
+  --accent: #2b4fa8;
+  --accent-soft: #e3e9f7;
+  --stamp: #5a3fb0;
+  --urgent: #c2401f;
+  --urgent-soft: #fbe7e1;
+  --warn: #a86a00;
+  --warn-soft: #fbf0d9;
+  --ok: #1d7a4c;
+  --ok-soft: #dff2e8;
+  --shadow: 0 1px 2px rgba(24,34,58,.06), 0 4px 14px rgba(24,34,58,.05);
+  --f-display: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151d; --paper: #1a202b; --ink: #e8ecf3; --muted: #9aa4b5; --line: #2c3442;
+  --accent: #8aa8f0; --accent-soft: #233154; --stamp: #b39cff;
+  --urgent: #ff8a6b; --urgent-soft: #3d221c; --warn: #f0bd5a; --warn-soft: #3a2f17;
+  --ok: #6fd3a0; --ok-soft: #173327; --shadow: 0 1px 2px rgba(0,0,0,.3);
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11151d; --paper: #1a202b; --ink: #e8ecf3; --muted: #9aa4b5; --line: #2c3442;
+  --accent: #8aa8f0; --accent-soft: #233154; --stamp: #b39cff;
+  --urgent: #ff8a6b; --urgent-soft: #3d221c; --warn: #f0bd5a; --warn-soft: #3a2f17;
+  --ok: #6fd3a0; --ok-soft: #173327; --shadow: 0 1px 2px rgba(0,0,0,.3);
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 880px; margin: 0 auto; padding-block: 28px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.brand small { display: block; font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.brand h1 { margin: 2px 0 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(26px, 5vw, 34px); letter-spacing: -.01em; text-wrap: balance; }
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 9px 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--urgent); }
+.btn.danger.armed { background: var(--urgent); color: var(--paper); border-color: var(--urgent); }
+
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.summary button { border: 0; background: none; text-align: left; padding: 14px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.summary button:last-child { border-right: 0; }
+.summary button:hover { background: var(--accent-soft); }
+.summary .n { font-family: var(--f-mono); font-weight: 600; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.summary .l { font-size: 13px; color: var(--muted); }
+.summary .hot .n { color: var(--urgent); }
+.summary .done .n { color: var(--stamp); }
+@media (max-width: 560px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary button:nth-child(2) { border-right: 0; }
+  .summary button:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+
+.alert { background: var(--urgent-soft); color: var(--ink); border-radius: 12px; padding: 12px 16px; display: flex; gap: 10px; align-items: baseline; }
+.alert b { color: var(--urgent); }
+
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.search { flex: 1 1 200px; max-width: 280px; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; }
+
+.list { display: flex; flex-direction: column; gap: 12px; }
+.card { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.card.past { opacity: .72; }
+.date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 12px 6px; border-right: 1px dashed var(--line); text-align: center; font-family: var(--f-mono); }
+.date .d { font-size: 30px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.date .m { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.date .left { margin-top: 8px; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.date.urgent .left { background: var(--urgent-soft); color: var(--urgent); }
+.date.urgent .d { color: var(--urgent); }
+.date.warn .left { background: var(--warn-soft); color: var(--warn); }
+.date.gone .left { background: var(--line); color: var(--muted); }
+.body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.body .kurum { font-size: 13px; color: var(--muted); font-weight: 500; }
+.body h3 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12.5px; padding: 2px 8px; border-radius: 6px; background: var(--bg); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tag.fit { background: var(--ok-soft); color: var(--ok); }
+.tag.nofit { background: var(--urgent-soft); color: var(--urgent); }
+.tag.ex { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+.note { font-size: 13.5px; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+.row .btn { padding: 6px 11px; font-size: 14px; }
+.apply { background: var(--stamp); border-color: var(--stamp); color: var(--paper); font-weight: 600; }
+.apply:hover { filter: brightness(1.1); border-color: var(--stamp); }
+.status { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 6px 10px; font-size: 14px; }
+a.link { color: var(--accent); font-size: 14px; font-weight: 500; text-decoration: none; }
+a.link:hover { text-decoration: underline; }
+
+.stamp { position: absolute; top: 12px; right: 14px; transform: rotate(-8deg); border: 2.5px solid var(--stamp); color: var(--stamp); border-radius: 8px; padding: 3px 9px 2px; font-family: var(--f-display); font-weight: 800; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; text-align: center; line-height: 1.15; opacity: .85; pointer-events: none; }
+.stamp span { display: block; font-family: var(--f-mono); font-weight: 500; font-size: 10.5px; letter-spacing: .02em; }
+.stamp.good { border-color: var(--ok); color: var(--ok); }
+.stamp.bad { border-color: var(--muted); color: var(--muted); }
+.card.stamped .body { padding-right: 130px; }
+@media (max-width: 560px) {
+  .card { grid-template-columns: 74px minmax(0, 1fr); }
+  .date .d { font-size: 24px; }
+  .card.stamped .body { padding-right: 16px; padding-top: 44px; }
+  .stamp { font-size: 11px; }
+}
+
+.empty { background: var(--paper); border: 1px dashed var(--line); border-radius: 14px; padding: 36px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.empty strong { color: var(--ink); font-family: var(--f-display); font-size: 18px; }
+.state { font-size: 13px; color: var(--muted); text-align: center; }
+
+/* sheet */
+.overlay { position: fixed; inset: 0; background: rgba(10,14,22,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.sheet { background: var(--paper); border-radius: 16px; width: min(560px, 100%); max-height: calc(100% - 16px); overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.sheet h2 { margin: 0; font-family: var(--f-display); font-size: 20px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.field input, .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px 11px; width: 100%; min-width: 0; }
+.field textarea { resize: vertical; min-height: 70px; }
+.sheet .foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sheet .foot .r { display: flex; gap: 8px; margin-left: auto; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+.err { color: var(--urgent); font-size: 13.5px; margin: 0; }
+@media (max-width: 560px) {
+  .overlay { align-items: flex-end; padding: 0; }
+  .sheet { border-radius: 16px 16px 0 0; max-height: 92%; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: border-color .15s; }
+  .card.just .stamp { animation: thump .35s ease-out; }
+  @keyframes thump { from { transform: rotate(-8deg) scale(1.6); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: .85; } }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <small>Kamu ilanları · başvuru takibi</small>
+      <h1>KPSS İlan Defteri</h1>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnScores" type="button">Puanlarım</button>
+      <button class="btn primary" id="btnAdd" type="button">+ İlan ekle</button>
+    </div>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Özet">
+    <button type="button" data-f="bekleyen"><span class="n" id="sBekleyen">–</span><span class="l">Başvurmadığım açık ilan</span></button>
+    <button type="button" data-f="bekleyen" class="hot"><span class="n" id="sHafta">–</span><span class="l">7 gün içinde bitiyor</span></button>
+    <button type="button" data-f="basvurdum" class="done"><span class="n" id="sBasvurdum">–</span><span class="l">Başvurduğum</span></button>
+    <button type="button" data-f="gecmis"><span class="n" id="sGecmis">–</span><span class="l">Süresi geçen</span></button>
+  </section>
+
+  <div class="alert" id="alert" hidden></div>
+
+  <div class="tools">
+    <div class="chips" role="group" aria-label="Filtre">
+      <button class="chip" type="button" data-f="hepsi" aria-pressed="true">Hepsi</button>
+      <button class="chip" type="button" data-f="bekleyen" aria-pressed="false">Başvurmadıklarım</button>
+      <button class="chip" type="button" data-f="basvurdum" aria-pressed="false">Başvurduklarım</button>
+      <button class="chip" type="button" data-f="gecmis" aria-pressed="false">Süresi geçenler</button>
+    </div>
+    <input class="search" id="q" type="search" placeholder="Kurum, kadro, şehir ara…" aria-label="Ara">
+  </div>
+
+  <div class="list" id="list">
+    <div class="empty"><strong>İlanların yükleniyor…</strong><span>Kaydettiğin ilanlar burada son başvuru tarihine göre sıralanacak.</span></div>
+  </div>
+  <p class="state" id="state"></p>
+</div>
+
+<div class="overlay" id="ovForm" hidden>
+  <form class="sheet" id="form" novalidate>
+    <h2 id="formTitle">Yeni ilan</h2>
+    <div class="grid2">
+      <div class="field full"><label for="fKurum">Kurum *</label><input id="fKurum" required placeholder="Ör. Adalet Bakanlığı"></div>
+      <div class="field full"><label for="fKadro">Kadro / pozisyon *</label><input id="fKadro" required placeholder="Ör. Zabıt Kâtibi"></div>
+      <div class="field"><label for="fBas">Başvuru başlangıç</label><input id="fBas" type="date"></div>
+      <div class="field"><label for="fSon">Son başvuru tarihi *</label><input id="fSon" type="date" required></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label for="fTur">Puan türü</label>
+        <select id="fTur"><option value="">Seç</option></select></div>
+      <div class="field"><label for="fMin">Taban puan</label><input id="fMin" type="number" step="0.01" min="0" max="100" inputmode="decimal" placeholder="70"></div>
+      <div class="field"><label for="fKont">Kontenjan</label><input id="fKont" type="number" min="0" inputmode="numeric" placeholder="12"></div>
+      <div class="field"><label for="fSehir">Şehir</label><input id="fSehir" placeholder="Ankara"></div>
+      <div class="field"><label for="fEgitim">Öğrenim</label>
+        <select id="fEgitim"><option value="">Seç</option><option>Ortaöğretim</option><option>Ön lisans</option><option>Lisans</option></select></div>
+      <div class="field"><label for="fDurum">Durum</label><select id="fDurum"></select></div>
+    </div>
+    <div class="grid2">
+      <div class="field full"><label for="fLink">İlan bağlantısı</label><input id="fLink" type="url" placeholder="https://…"></div>
+      <div class="field full"><label for="fNot">Notlar / istenen belgeler</label><textarea id="fNot" placeholder="Ör. diploma, adli sicil, 2 fotoğraf. e-Devlet / Kariyer Kapısı üzerinden."></textarea></div>
+    </div>
+    <p class="err" id="formErr" hidden></p>
+    <div class="foot">
+      <button class="btn danger" id="btnDel" type="button" hidden>Sil</button>
+      <div class="r">
+        <button class="btn" type="button" data-close>Vazgeç</button>
+        <button class="btn primary" type="submit" id="btnSave">Kaydet</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="ovScores" hidden>
+  <form class="sheet" id="scoreForm" novalidate>
+    <h2>Puanlarım</h2>
+    <p class="hint">KPSS puanlarını girersen her ilanda puanının tabanı geçip geçmediğini gösteririm. Boş bıraktıkların dikkate alınmaz.</p>
+    <div class="grid3" id="scoreFields"></div>
+    <div class="foot"><div class="r">
+      <button class="btn" type="button" data-close>Vazgeç</button>
+      <button class="btn primary" type="submit">Kaydet</button>
+    </div></div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const TURLER = ["P3", "P93", "P94", "P10", "P48", "P121", "KPSS-B", "Diğer"];
+  const DURUMLAR = [
+    ["takipte", "Başvurmadım"],
+    ["basvurdum", "Başvurdum"],
+    ["sinav", "Sınav / mülakat aşaması"],
+    ["kazandim", "Kazandım"],
+    ["olmadi", "Olmadı"],
+    ["vazgectim", "Vazgeçtim"],
+  ];
+  const DURUM_AD = Object.fromEntries(DURUMLAR);
+  const APPLIED = new Set(["basvurdum", "sinav", "kazandim", "olmadi"]);
+  const $ = (id) => document.getElementById(id);
+
+  let db = null, items = [], scores = {}, filter = "hepsi", query = "", editingId = null, justStamped = null;
+  try { filter = localStorage.getItem("kpss-filter") || "hepsi"; } catch (e) {}
+
+  // ---------- helpers ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
+    return el;
+  }
+  const todayISO = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  function parseISO(s) { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+  function daysLeft(s) { const d = parseISO(s); if (!d) return null; return Math.round((d - todayISO()) / 86400000); }
+  const fmtMonth = new Intl.DateTimeFormat("tr-TR", { month: "short" });
+  const fmtFull = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+  const fmtShort = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
+  const num = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  const fmtNum = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 3 });
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u.trim())) ? u.trim() : null;
+  const isOpen = (it) => { const d = daysLeft(it.sonBasvuru); return d == null || d >= 0; };
+
+  // ---------- render ----------
+  let loaded = false;
+  function render() {
+    if (!loaded) return;
+    const open = items.filter(isOpen);
+    const bekleyen = open.filter((i) => (i.durum || "takipte") === "takipte");
+    const hafta = bekleyen.filter((i) => { const d = daysLeft(i.sonBasvuru); return d != null && d <= 7; });
+    $("sBekleyen").textContent = bekleyen.length;
+    $("sHafta").textContent = hafta.length;
+    $("sBasvurdum").textContent = items.filter((i) => APPLIED.has(i.durum)).length;
+    $("sGecmis").textContent = items.filter((i) => !isOpen(i)).length;
+
+    const al = $("alert");
+    const bugun = hafta.filter((i) => daysLeft(i.sonBasvuru) <= 1);
+    if (hafta.length) {
+      al.replaceChildren(
+        h("b", null, bugun.length ? "Acil:" : "Hatırlatma:"),
+        h("span", null, bugun.length
+          ? `${bugun.length} ilanın son günü bugün ya da yarın ve henüz başvurmadın: ${bugun.map((i) => i.kadro).join(", ")}.`
+          : `Başvurmadığın ${hafta.length} ilanın son başvuru tarihi 7 gün içinde.`)
+      );
+      al.hidden = false;
+    } else al.hidden = true;
+
+    document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.f === filter)));
+
+    const q = query.trim().toLocaleLowerCase("tr");
+    let view = items.filter((it) => {
+      const durum = it.durum || "takipte";
+      if (filter === "bekleyen" && !(durum === "takipte" && isOpen(it))) return false;
+      if (filter === "basvurdum" && !APPLIED.has(durum)) return false;
+      if (filter === "gecmis" && isOpen(it)) return false;
+      if (q) {
+        const hay = [it.kurum, it.kadro, it.sehir, it.puanTuru, it.not].join(" ").toLocaleLowerCase("tr");
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    view.sort((a, b) => {
+      const oa = isOpen(a), ob = isOpen(b);
+      if (oa !== ob) return oa ? -1 : 1;
+      const da = a.sonBasvuru || "9999", dbb = b.sonBasvuru || "9999";
+      return oa ? da.localeCompare(dbb) : dbb.localeCompare(da);
+    });
+
+    const list = $("list");
+    if (!items.length) {
+      list.replaceChildren(h("div", { class: "empty" },
+        h("strong", null, "Henüz ilan yok"),
+        h("span", null, "Takip ettiğin ilk KPSS ilanını ekle; son başvuru tarihine kaç gün kaldığını ve başvurup başvurmadığını burada görürsün."),
+        h("button", { class: "btn primary", type: "button", onclick: () => openForm(null) }, "+ İlk ilanı ekle")));
+      return;
+    }
+    if (!view.length) {
+      list.replaceChildren(h("div", { class: "empty" }, h("strong", null, "Bu filtrede ilan yok"), h("span", null, "Başka bir filtre seç ya da aramayı temizle.")));
+      return;
+    }
+    list.replaceChildren(...view.map(card));
+    justStamped = null;
+  }
+
+  function card(it) {
+    const durum = it.durum || "takipte";
+    const d = daysLeft(it.sonBasvuru);
+    const date = parseISO(it.sonBasvuru);
+    let cls = "date", leftTxt = "Tarih yok";
+    if (d != null) {
+      if (d < 0) { cls += " gone"; leftTxt = "Süre doldu"; }
+      else if (d === 0) { cls += " urgent"; leftTxt = "Son gün!"; }
+      else if (d <= 3) { cls += " urgent"; leftTxt = `${d} gün kaldı`; }
+      else if (d <= 7) { cls += " warn"; leftTxt = `${d} gün kaldı`; }
+      else leftTxt = `${d} gün kaldı`;
+    }
+    if (APPLIED.has(durum) || durum === "vazgectim") cls = cls.replace(/ (urgent|warn)/, "");
+    const notStarted = it.baslangic && daysLeft(it.baslangic) > 0;
+
+    const tags = [];
+    if (it.ornek) tags.push(h("span", { class: "tag ex" }, "Örnek ilan · silebilirsin"));
+    if (it.sehir) tags.push(h("span", { class: "tag" }, it.sehir));
+    if (it.egitim) tags.push(h("span", { class: "tag" }, it.egitim));
+    if (it.puanTuru) tags.push(h("span", { class: "tag" }, it.puanTuru + (num(it.minPuan) != null ? ` ≥ ${fmtNum(num(it.minPuan))}` : "")));
+    if (num(it.kontenjan) != null) tags.push(h("span", { class: "tag" }, `${num(it.kontenjan)} kişi`));
+    const mine = it.puanTuru ? num(scores[it.puanTuru]) : null, min = num(it.minPuan);
+    if (mine != null && min != null) {
+      const diff = mine - min;
+      tags.push(h("span", { class: "tag " + (diff >= 0 ? "fit" : "nofit") },
+        diff >= 0 ? `Puanın yetiyor (${fmtNum(mine)})` : `Puanın ${fmtNum(Math.abs(diff))} eksik`));
+    }
+    if (notStarted) tags.push(h("span", { class: "tag" }, `Başvuru ${fmtShort.format(parseISO(it.baslangic))} açılıyor`));
+
+    let stamp = null;
+    if (durum !== "takipte") {
+      const sc = durum === "kazandim" ? "stamp good" : (durum === "olmadi" || durum === "vazgectim") ? "stamp bad" : "stamp";
+      const label = { basvurdum: "Başvuruldu", sinav: "Sınav aşaması", kazandim: "Kazanıldı", olmadi: "Olmadı", vazgectim: "Vazgeçildi" }[durum] || DURUM_AD[durum];
+      stamp = h("div", { class: sc, "aria-hidden": "true" }, label,
+        it.basvuruTarihi && durum === "basvurdum" ? h("span", null, fmtShort.format(parseISO(it.basvuruTarihi) || new Date())) : null);
+    }
+
+    const sel = h("select", { class: "status", "aria-label": "Durumu değiştir", onchange: (e) => setStatus(it, e.target.value) },
+      DURUMLAR.map(([v, t]) => { const o = h("option", { value: v }, t); if (v === durum) o.selected = true; return o; }));
+    const link = safeUrl(it.link);
+
+    return h("article", { class: "card" + (d != null && d < 0 ? " past" : "") + (stamp ? " stamped" : "") + (justStamped === it.id ? " just" : "") },
+      h("div", { class: cls, title: date ? fmtFull.format(date) : "" },
+        h("span", { class: "d" }, date ? date.getDate() : "?"),
+        h("span", { class: "m" }, date ? fmtMonth.format(date) + " " + String(date.getFullYear()).slice(2) : ""),
+        h("span", { class: "left" }, leftTxt)),
+      h("div", { class: "body" },
+        h("div", { class: "kurum" }, it.kurum || "Kurum belirtilmedi"),
+        h("h3", null, it.kadro || "Kadro belirtilmedi"),
+        tags.length ? h("div", { class: "meta" }, tags) : null,
+        it.not ? h("p", { class: "note" }, it.not) : null,
+        h("div", { class: "row" },
+          durum === "takipte" && (d == null || d >= 0)
+            ? h("button", { class: "btn apply", type: "button", onclick: () => setStatus(it, "basvurdum") }, "✓ Başvurdum")
+            : null,
+          sel,
+          h("button", { class: "btn", type: "button", onclick: () => openForm(it) }, "Düzenle"),
+          link ? h("a", { class: "link", href: link, target: "_blank", rel: "noopener" }, "İlana git ↗") : null)),
+      stamp);
+  }
+
+  // ---------- data ----------
+  function showState(t) { $("state").textContent = t || ""; }
+
+  async function setStatus(it, durum) {
+    if (!db) return;
+    const patch = { durum, guncelleme: new Date().toISOString() };
+    if (durum === "basvurdum" && !it.basvuruTarihi) {
+      const t = todayISO(); patch.basvuruTarihi = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    }
+    if (durum === "takipte") patch.basvuruTarihi = null;
+    justStamped = durum !== "takipte" ? it.id : null;
+    try { await db.collection("ilanlar").doc(it.id).update(patch); }
+    catch (e) { showState("Durum kaydedilemedi. Bağlantını kontrol edip tekrar dene."); render(); }
+  }
+
+  async function start() {
+    const timer = setTimeout(() => showState("Veriler henüz gelmedi; bağlantın yavaş olabilir."), 10000);
+    db = await claude.use("db");
+    if (!db) {
+      clearTimeout(timer);
+      $("list").replaceChildren(h("div", { class: "empty" }, h("strong", null, "Kayıtlara ulaşılamıyor"),
+        h("span", null, "İlanların hesabında saklanıyor. Görmek için claude.ai hesabına giriş yapmış olarak bu sayfayı aç.")));
+      $("btnAdd").disabled = true; $("btnScores").disabled = true;
+      return;
+    }
+    db.collection("ilanlar").onSnapshot((snap) => {
+      items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      loaded = true;
+      if (!snap.metadata.fromCache) { clearTimeout(timer); showState(""); }
+      render();
+    }, (e) => { clearTimeout(timer); showState("İlanlar okunamadı (" + e.code + "). Sayfayı daha sonra yeniden aç."); });
+    db.doc("ayarlar/puanlar").onSnapshot((s) => { scores = (s.exists && s.data()) || {}; render(); }, () => {});
+  }
+
+  // ---------- form ----------
+  const f = (id) => $(id);
+  TURLER.forEach((t) => f("fTur").append(h("option", { value: t }, t)));
+  DURUMLAR.forEach(([v, t]) => f("fDurum").append(h("option", { value: v }, t)));
+
+  function openOv(id) { $(id).hidden = false; }
+  function closeOv(id) { $(id).hidden = true; }
+  document.querySelectorAll(".overlay").forEach((ov) => {
+    ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest("[data-close]")) closeOv(ov.id); });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay").forEach((o) => (o.hidden = true)); });
+
+  function openForm(it) {
+    editingId = it ? it.id : null;
+    $("formTitle").textContent = it ? "İlanı düzenle" : "Yeni ilan";
+    f("fKurum").value = it?.kurum || ""; f("fKadro").value = it?.kadro || "";
+    f("fBas").value = it?.baslangic || ""; f("fSon").value = it?.sonBasvuru || "";
+    f("fTur").value = it?.puanTuru || ""; f("fMin").value = it?.minPuan ?? "";
+    f("fKont").value = it?.kontenjan ?? ""; f("fSehir").value = it?.sehir || "";
+    f("fEgitim").value = it?.egitim || ""; f("fDurum").value = it?.durum || "takipte";
+    f("fLink").value = it?.link || ""; f("fNot").value = it?.not || "";
+    $("formErr").hidden = true;
+    const del = $("btnDel"); del.hidden = !it; del.classList.remove("armed"); del.textContent = "Sil";
+    openOv("ovForm");
+    setTimeout(() => f("fKurum").focus(), 30);
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("formErr");
+    const kurum = f("fKurum").value.trim(), kadro = f("fKadro").value.trim(), son = f("fSon").value;
+    if (!kurum || !kadro || !son) { err.textContent = "Kurum, kadro ve son başvuru tarihi gerekli."; err.hidden = false; return; }
+    const link = f("fLink").value.trim();
+    if (link && !/^https?:\/\//i.test(link)) { err.textContent = "Bağlantı https:// ile başlamalı."; err.hidden = false; return; }
+    const old = items.find((i) => i.id === editingId);
+    const durum = f("fDurum").value;
+    const data = {
+      kurum, kadro, sonBasvuru: son, baslangic: f("fBas").value || null,
+      puanTuru: f("fTur").value || null, minPuan: num(f("fMin").value), kontenjan: num(f("fKont").value),
+      sehir: f("fSehir").value.trim() || null, egitim: f("fEgitim").value || null,
+      durum, link: link || null, not: f("fNot").value.trim() || null,
+      basvuruTarihi: durum === "takipte" ? null : (old?.basvuruTarihi || (APPLIED.has(durum) ? new Date().toISOString().slice(0, 10) : null)),
+      eklenme: old?.eklenme || new Date().toISOString(), guncelleme: new Date().toISOString(),
+    };
+    $("btnSave").disabled = true;
+    try {
+      const col = db.collection("ilanlar");
+      await (editingId ? col.doc(editingId).set(data) : col.add(data));
+      closeOv("ovForm");
+    } catch (ex) {
+      err.textContent = ex?.code === "quota_exceeded" ? "Kayıt sınırı doldu; eski ilanlardan bazılarını sil." : "Kaydedilemedi. Bağlantını kontrol edip tekrar dene.";
+      err.hidden = false;
+    } finally { $("btnSave").disabled = false; }
+  });
+
+  $("btnDel").addEventListener("click", async () => {
+    const b = $("btnDel");
+    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Emin misin? Evet, sil"; return; }
+    try { await db.collection("ilanlar").doc(editingId).delete(); closeOv("ovForm"); }
+    catch (e) { $("formErr").textContent = "Silinemedi, tekrar dene."; $("formErr").hidden = false; }
+  });
+
+  // ---------- scores ----------
+  const SCORE_TURLER = TURLER.filter((t) => t !== "Diğer");
+  SCORE_TURLER.forEach((t) => $("scoreFields").append(h("div", { class: "field" },
+    h("label", { for: "sc-" + t }, t),
+    h("input", { id: "sc-" + t, type: "number", step: "0.00001", min: "0", max: "100", inputmode: "decimal", placeholder: "—" }))));
+  $("btnScores").addEventListener("click", () => {
+    SCORE_TURLER.forEach((t) => ($("sc-" + t).value = scores[t] ?? ""));
+    openOv("ovScores");
+  });
+  $("scoreForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = {};
+    SCORE_TURLER.forEach((t) => { const n = num($("sc-" + t).value); if (n != null) data[t] = n; });
+    try { await db.doc("ayarlar/puanlar").set(data); closeOv("ovScores"); }
+    catch (ex) { showState("Puanlar kaydedilemedi, tekrar dene."); }
+  });
+
+  // ---------- filters ----------
+  document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
+    filter = b.dataset.f; try { localStorage.setItem("kpss-filter", filter); } catch (e) {}
+    render();
+  }));
+  $("q").addEventListener("input", (e) => { query = e.target.value; render(); });
+  $("btnAdd").addEventListener("click", () => openForm(null));
+
+  start();
+})();
+</script>
