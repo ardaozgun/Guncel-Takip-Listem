@@ -3,6 +3,6 @@
 // veritabanındaki satır güvenliği (RLS) kurallarıyla korunur.
 // "service_role" anahtarını ASLA buraya yazma.
 window.KPSS_CONFIG = {
-  supabaseUrl: "BURAYA_SUPABASE_URL",        // örn. https://abcdefgh.supabase.co
-  supabaseAnonKey: "BURAYA_ANON_KEY",
+  supabaseUrl: "https://fjnhwiqnbjrwzucalucr.supabase.co",
+  supabaseAnonKey: "BURAYA_ANON_KEY",   // sb_publishable_... ile başlayan anahtar
 };
