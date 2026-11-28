@@ -84,15 +84,16 @@
   const monAbbr = (d) => fMon.format(d).replace(".", "");
 
   function leaf(date, tone, extra, label) {
+    if (!date && label) extra = (extra ? extra + " " : "") + "none";
     return h("div", { class: "leaf" + (tone ? " " + tone : "") + (extra ? " " + extra : ""), "aria-hidden": "true" },
       h("span", { class: "lm" }, date ? monAbbr(date) : "—"),
       h("span", { class: "ld" }, date ? date.getDate() : "?"),
       h("span", { class: "lw" }, label || (date ? fWd.format(date).replace(".", "") : "")));
   }
-  // Solda her zaman başvuru başlangıcı; başlangıç girilmemişse son gün
+  // Solda her zaman başvuru başlangıcı; girilmemişse boş yaprak ("başlangıç yok"), son gün sağdaki sayaçta
   function leafDate(x) {
-    const b = parse(x.baslangic), s = parse(x.sonBasvuru);
-    return b ? { date: b, label: "başlangıç" } : { date: s, label: s ? "son gün" : "" };
+    const b = parse(x.baslangic);
+    return b ? { date: b, label: "başlangıç" } : { date: null, label: "başlangıç" };
   }
   const dateTitle = (x) => [parse(x.baslangic) ? "Başvuru başlangıcı: " + fDate.format(parse(x.baslangic)) : null,
     parse(x.sonBasvuru) ? "Son başvuru: " + fDate.format(parse(x.sonBasvuru)) : null].filter(Boolean).join(" · ");
@@ -346,6 +347,7 @@
     const sel = h("select", { "aria-label": "Durum", onchange: (e) => setStatus(it, e.target.value) },
       DURUMLAR.map(([v, t]) => { const o = h("option", { value: v }, t); if (v === durumOf(it)) o.selected = true; return o; }));
     return h("div", { class: "detail" },
+      !parse(it.baslangic) ? h("p", { class: "hint" }, "Başvuru başlangıç tarihi girilmemiş. ", h("button", { class: "linkbtn", type: "button", onclick: () => openForm(it) }, "Düzenle'den ekle")) : null,
       facts.length ? h("dl", { class: "dl" }, facts.map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v)))) : null,
       st.length ? h("div", { class: "steps" }, h("div", { class: "lbl" }, "Başvuru adımları"),
         st.map((x, i) => {
@@ -524,6 +526,10 @@
 
   // ---------- sayfa geçişi ----------
   function route() {
+    if (location.hash === "#ekle") {
+      history.replaceState(null, "", location.pathname + location.search + "#defterim");
+      setTimeout(() => openForm(null), 0);
+    }
     const pg = location.hash === "#claude-verileri" ? "claude" : location.hash === "#katiplik" ? "katip" : "defter";
     $("pgDefter").hidden = pg !== "defter";
     $("pgClaude").hidden = pg !== "claude";

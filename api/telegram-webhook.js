@@ -1,6 +1,6 @@
 // Telegram botuna gelen mesajlar: /start <kod> (hesabı bağlar), /durum, /iptal
 "use strict";
-const { sb, tg, esc, istDate, trDate, daysBetween, siteUrl } = require("./_lib");
+const { sb, tg, esc, istDate, trDate, daysBetween, siteUrl, formButton } = require("./_lib");
 const { parseIlan, notesFrom, stepsFrom } = require("../parse.js");
 
 const TURLER = ["P3", "P93", "P94", "P10", "P48", "P121", "KPSS-B", "Diğer"];
@@ -65,12 +65,13 @@ module.exports = async (req, res) => {
   if (!msg || raw == null || !msg.chat || msg.chat.type !== "private") return res.status(200).send("ok");
   const chatId = msg.chat.id;
   const text = raw.trim();
-  const reply = (t) => tg("sendMessage", { chat_id: chatId, text: t, parse_mode: "HTML", disable_web_page_preview: true });
+  const reply = (t, withForm) => tg("sendMessage", { chat_id: chatId, text: t, parse_mode: "HTML", disable_web_page_preview: true,
+    reply_markup: withForm ? formButton(siteUrl(req)) : undefined });
 
   try {
     if (text.startsWith("/start")) {
       const kod = (text.split(/\s+/)[1] || "").trim();
-      if (!/^[A-Za-z0-9_-]{12,64}$/.test(kod)) { await reply(YARDIM); return res.status(200).send("ok"); }
+      if (!/^[A-Za-z0-9_-]{12,64}$/.test(kod)) { await reply(YARDIM, true); return res.status(200).send("ok"); }
       const rows = await sb(`telegram?kod=eq.${encodeURIComponent(kod)}&select=user_id`);
       if (!rows.length) {
         await reply("Bu bağlantı kodu geçersiz ya da süresi dolmuş. Sitede <b>Hesabım → Telegram'ı bağla</b>'ya yeniden bas.");
@@ -80,7 +81,8 @@ module.exports = async (req, res) => {
           body: { chat_id: chatId, ad: (msg.from && msg.from.first_name) || null, bagli_tarih: new Date().toISOString(), kod: null },
         });
         await reply("Bağlandı ✓\n\nBaşvurmadığın ilanlar için sana şu günlerde mesaj atacağım:\n" +
-          "• başvuru <b>açıldığı gün</b>\n• son güne <b>3 gün kala</b>\n• <b>son gün</b>\n\nMesajlar her sabah 09.00–10.00 arasında gelir. /durum yazarak yaklaşan son başvurularını görebilirsin.");
+          "• başvuru <b>açıldığı gün</b>\n• son güne <b>3 gün kala</b>\n• <b>son gün</b>\n\nMesajlar her sabah 09.00–10.00 arasında gelir. /durum yazarak yaklaşan son başvurularını görebilirsin.\n\n" +
+          "İlan eklemek için metni buraya yapıştır ya da aşağıdaki düğmeyle formu aç (ilk açışta siteye bir kez giriş yaparsın).", true);
       }
     } else if (text.startsWith("/durum")) {
       const links = await sb(`telegram?chat_id=eq.${chatId}&select=user_id`);
@@ -123,7 +125,7 @@ module.exports = async (req, res) => {
       const p = parseIlan(text);
       const eksik = [!p.kadro && "kadro", !p.kurum && "kurum", !p.sonBasvuru && "son başvuru tarihi"].filter(Boolean);
       if (eksik.length) {
-        await reply(`Bu metinde şunları bulamadım: <b>${eksik.join(", ")}</b>.\n\nİlanın tamamını gönder ya da kısa yolu kullan:\n<code>/ekle Kadro | Kurum | 14.12.2026</code>`);
+        await reply(`Bu metinde şunları bulamadım: <b>${eksik.join(", ")}</b>.\n\nİlanın tamamını gönder, kısa yolu kullan:\n<code>/ekle Kadro | Kurum | 14.12.2026</code>\nya da formla ekle:`, true);
       } else {
         const notlar = notesFrom(p);
         const adimlar = stepsFrom(p);
@@ -132,7 +134,7 @@ module.exports = async (req, res) => {
         await reply(r.dup ? `Bu ilan zaten defterinde: <b>${esc(p.kadro)}</b> · ${esc(p.kurum)}` : addedText(r.row, info ? info + "." : null, siteUrl(req)));
       }
     } else {
-      await reply(YARDIM);
+      await reply(YARDIM, true);
     }
   } catch (e) {
     console.error(e);

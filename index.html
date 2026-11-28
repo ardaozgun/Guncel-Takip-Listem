@@ -16,6 +16,13 @@
 <script>
   // Daha önce giriş yapılmışsa giriş ekranını ilk anda gösterme (sayfa yüklenince app.js karar verir)
   try { if (localStorage.getItem("sb-fjnhwiqnbjrwzucalucr-auth-token")) document.documentElement.classList.add("has-session"); } catch (e) {}
+  // Telegram içinden (mini uygulama) açıldıysa Telegram betiğini yükle ve tam ekran aç
+  if (/[?&]tg=1\b/.test(location.search)) {
+    var tgs = document.createElement("script");
+    tgs.src = "https://telegram.org/js/telegram-web-app.js";
+    tgs.onload = function () { try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (e) {} };
+    document.head.appendChild(tgs);
+  }
 </script>
 <meta name="theme-color" content="#e7eae6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121413" media="(prefers-color-scheme: dark)">

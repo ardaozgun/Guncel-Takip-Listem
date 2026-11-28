@@ -478,3 +478,6 @@ a.ext { color: var(--ink); font-weight: 500; font-size: 15px; text-underline-off
 .tg h3 { margin: 0; font-family: var(--f-cond); font-size: 18px; font-weight: 600; }
 .tg .hint { margin: 0; }
 .tg-act { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.leaf.none .ld { color: var(--ink-3); }
+.leaf.none .lm { background: var(--ink-3); }

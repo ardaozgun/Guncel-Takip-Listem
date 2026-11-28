@@ -43,4 +43,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.pa
 
 const siteUrl = (req) => (process.env.SITE_URL || (req && req.headers && req.headers.host ? `https://${req.headers.host}` : "")).replace(/\/$/, "");
 
-module.exports = { sb, tg, esc, istDate, trDate, daysBetween, siteUrl };
+// Telegram içinde siteyi açan "mini uygulama" düğmesi (ilan ekleme formu)
+const formButton = (site, text = "📝 Formla ilan ekle") => (site ? { inline_keyboard: [[{ text, web_app: { url: `${site}/?tg=1#ekle` } }]] } : undefined);
+
+module.exports = { sb, tg, esc, istDate, trDate, daysBetween, siteUrl, formButton };
