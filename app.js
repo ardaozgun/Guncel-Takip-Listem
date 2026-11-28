@@ -437,8 +437,25 @@
       f(id).value = r[k]; n++;
       f(id).closest(".field").classList.add("filled");
     }
-    if (n) {
-      msg.textContent = `${n} alan dolduruldu. Mavi alanları ilanla karşılaştırıp kontrol et.` + (r.sonBasvuru ? "" : " Son başvuru tarihini bulamadım, elle gir.");
+    // Şartlar, kadrolar, özet → Notlar; istenen belgeler → Başvuru adımları
+    const notes = window.parseIlanNotes ? window.parseIlanNotes(r) : "";
+    if (notes) {
+      const cur = f("fNot").value.trim();
+      f("fNot").value = cur ? cur + "\n\n" + notes : notes;
+      f("fNot").closest(".field").classList.add("filled");
+    }
+    const stepList = window.parseIlanSteps ? window.parseIlanSteps(r) : [];
+    let addedSteps = 0;
+    if (stepList.length && !f("fAdim").value.trim()) {
+      f("fAdim").value = stepList.join("\n"); addedSteps = stepList.length;
+      f("fAdim").closest(".field").classList.add("filled");
+    }
+    const extra = [];
+    if (r.sartlar && r.sartlar.length) extra.push(`${r.sartlar.length} şart notlara yazıldı`);
+    if (addedSteps) extra.push(`${addedSteps} madde başvuru adımlarına eklendi`);
+    if (n || extra.length) {
+      msg.textContent = [n ? `${n} alan dolduruldu` : null, ...extra].filter(Boolean).join(", ") + ". Mavi alanları ilanla karşılaştırıp kontrol et."
+        + (r.sonBasvuru ? "" : " Son başvuru tarihini bulamadım, elle gir.");
       msg.className = "ok";
     } else { msg.textContent = "Metinde tanıdığım bir bilgi bulamadım. Alanları elle doldur."; msg.className = "err"; }
   });
