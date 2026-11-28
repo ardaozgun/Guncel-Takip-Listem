@@ -74,7 +74,12 @@ Sonuçlar her üyenin kendi hesabında (`puanlar` satırındaki `katiplik` alan�
 
 ## Telegram hatırlatmaları
 Başvurmadığın ilanlar için başvurunun **açıldığı gün**, son güne **3 gün kala** ve **son gün** Telegram'dan
-mesaj gelir (her sabah 09.00–10.00 arası). Bot komutları: `/durum`, `/iptal`.
+mesaj gelir (her sabah 09.00–10.00 arası). Bot komutları: `/durum`, `/ekle`, `/sil`, `/iptal`.
+
+**Telegram'dan ilan ekleme:** İlan metnini bota yapıştır ya da bir kanaldaki ilanı ilet; bot `parse.js` ile
+alanları çıkarıp ilanı deftere ekler (notlara "Telegram'dan eklendi." yazılır). Kısa yol:
+`/ekle Kadro | Kurum | 14.12.2026 | 01.12.2026` (son bölüm isteğe bağlı başlangıç). `/sil` son 3 saatte
+Telegram'dan eklenen son ilanı siler.
 
 Kurulum (bir kez):
 1. Supabase SQL Editor'da `supabase/telegram.sql` dosyasını çalıştır.

@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   try {
     const site = siteUrl(req);
     await tg("setWebhook", { url: `${site}/api/telegram-webhook`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true });
-    await tg("setMyCommands", { commands: [{ command: "durum", description: "Yaklaşan son başvurularım" }, { command: "iptal", description: "Bildirimleri durdur" }] });
+    await tg("setMyCommands", { commands: [{ command: "durum", description: "Yaklaşan son başvurularım" }, { command: "ekle", description: "İlan ekle: Kadro | Kurum | 14.12.2026" }, { command: "sil", description: "Telegram'dan son eklediğim ilanı sil" }, { command: "iptal", description: "Bildirimleri durdur" }] });
     const me = await tg("getMe", {});
     return res.status(200).send(`Tamam ✓ Bot hazır: @${me.result.username}\nMesajlar ${site}/api/telegram-webhook adresine gelecek.\nŞimdi sitede Hesabım → Telegram'ı bağla'ya bas.`);
   } catch (e) {
