@@ -218,3 +218,11 @@ a.ext:hover { text-decoration: underline; }
 }
 .who { font-size: 13px; color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 620px) { .who { display: none; } }
+
+/* aşama: açılış / son gün */
+.when .k { display: block; font-family: var(--f-ui); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 3px; }
+.when.opening .k, .when.opening .d { color: var(--accent); }
+.left { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; min-width: 84px; }
+.left small { font-family: var(--f-ui); font-size: 11px; font-weight: 500; color: var(--faint); }
+.left.soon { color: var(--accent); }
+@media (max-width: 620px) { .left { flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; } }

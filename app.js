@@ -47,6 +47,16 @@
   const isOpen = (it) => { const d = daysLeft(it.sonBasvuru); return d == null || d >= 0; };
   const steps = (it) => Array.isArray(it.adimlar) ? it.adimlar.filter((s) => s && typeof s.t === "string") : [];
   const byDeadline = (a, b) => (a.sonBasvuru || "9999").localeCompare(b.sonBasvuru || "9999");
+  // Başvuru penceresi: açılış günü 00:00, son gün 23:59
+  const openAt = (it) => { const d = parse(it.baslangic); return d ? d.getTime() : null; };
+  const endAt = (it) => { const d = parse(it.sonBasvuru); return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59).getTime() : null; };
+  const notYetOpen = (it) => { const o = openAt(it); return o != null && o > Date.now(); };
+  function cdText(target) {
+    const ms = target - Date.now();
+    if (ms <= 0) return null;
+    const d = Math.floor(ms / 864e5), hh = Math.floor((ms % 864e5) / 36e5), mm = Math.floor((ms % 36e5) / 6e4);
+    return d >= 1 ? `${d} gün ${hh} sa` : hh >= 1 ? `${hh} sa ${mm} dk` : `${mm} dk`;
+  }
   const leftText = (d) => d == null ? "tarih yok" : d < 0 ? `${-d} gün önce` : d === 0 ? "bugün son" : d === 1 ? "yarın son" : `${d} gün`;
 
   // DB satırı <-> uygulama nesnesi
@@ -146,8 +156,19 @@
 
   function renderNext(todo) {
     const box = $("next");
-    const next = todo.filter((i) => daysLeft(i.sonBasvuru) != null).sort(byDeadline)[0];
+    const opened = todo.filter((i) => !notYetOpen(i));
+    const next = opened.filter((i) => daysLeft(i.sonBasvuru) != null).sort(byDeadline)[0];
     box.className = "next";
+    const upcoming = todo.filter(notYetOpen).sort((a, b) => openAt(a) - openAt(b))[0];
+    if (!next && upcoming) {
+      box.replaceChildren(
+        h("div", { class: "big" }, h("b", null, Math.max(0, daysLeft(upcoming.baslangic))), h("small", null, "gün")),
+        h("div", null,
+          h("div", { class: "eyebrow" }, "Sıradaki başvuru açılışı"),
+          h("div", { class: "what" }, upcoming.kadro || "Kadro yok"),
+          h("div", { class: "sub" }, [upcoming.kurum, fLong.format(parse(upcoming.baslangic)) + " açılıyor"].filter(Boolean).join(" · "))));
+      return;
+    }
     if (!next) {
       box.replaceChildren(h("div", { class: "calm" }, items.length
         ? h("span", null, h("b", null, "Bekleyen başvurun yok. "), "Yeni bir ilan gördüğünde eklemeyi unutma.")
@@ -156,7 +177,7 @@
     }
     const d = daysLeft(next.sonBasvuru);
     if (d <= 3) box.classList.add("hot");
-    const others = todo.filter((i) => i !== next && daysLeft(i.sonBasvuru) != null && daysLeft(i.sonBasvuru) <= 7).length;
+    const others = opened.filter((i) => i !== next && daysLeft(i.sonBasvuru) != null && daysLeft(i.sonBasvuru) <= 7).length;
     box.replaceChildren(
       h("div", { class: "big" }, h("b", null, d), h("small", null, d === 0 ? "gün · bugün son" : "gün")),
       h("div", null,
@@ -181,12 +202,17 @@
     if (num(it.kontenjan) != null) tags.push(h("span", { class: "tag" }, `${num(it.kontenjan)} kişi`));
     if (it.egitim) tags.push(h("span", { class: "tag" }, it.egitim));
     if (st.length) tags.push(h("span", { class: "tag" + (done === st.length ? " steps-done" : "") }, `Adımlar ${done}/${st.length}`));
-    if (it.baslangic && daysLeft(it.baslangic) > 0) tags.push(h("span", { class: "tag" }, `${fShort.format(parse(it.baslangic))} tarihinde açılıyor`));
 
+    const waiting = notYetOpen(it);
+    const shown = waiting ? parse(it.baslangic) : date;
     let side;
-    if (s === "takipte" && isOpen(it)) {
+    const cd = (label, target, cls) => h("span", { class: cls },
+      h("small", null, label), h("span", { "data-cd": target != null ? String(target) : null }, target != null ? (cdText(target) || "–") : "tarih yok"));
+    if (s === "takipte" && waiting) {
+      side = [cd("Açılışa", openAt(it), "left soon")];
+    } else if (s === "takipte" && isOpen(it)) {
       const lc = d != null && d <= 3 ? "left urgent" : d != null && d <= 7 ? "left warn" : "left";
-      side = [h("span", { class: lc }, leftText(d)),
+      side = [cd("Bitişe", endAt(it), lc),
         h("button", { class: "btn do", type: "button", onclick: (e) => { e.stopPropagation(); setStatus(it, "basvurdum"); } }, "Başvurdum")];
     } else if (s === "takipte") {
       side = [h("span", { class: "pill" }, "Kaçırıldı")];
@@ -197,9 +223,10 @@
     const toggle = () => { openRows.has(it.id) ? openRows.delete(it.id) : openRows.add(it.id); render(); };
     const r = h("div", { class: "row", role: "button", tabindex: "0", "aria-expanded": String(open), onclick: toggle,
       onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } },
-      h("div", { class: "when", title: date ? fDate.format(date) : "" },
-        h("span", { class: "d" }, date ? date.getDate() : "–"),
-        h("span", { class: "m" }, date ? fMon.format(date) : "")),
+      h("div", { class: "when" + (waiting ? " opening" : ""), title: shown ? (waiting ? "Başvuru açılışı: " : "Son başvuru: ") + fDate.format(shown) : "" },
+        h("span", { class: "k" }, waiting ? "Açılış" : "Son gün"),
+        h("span", { class: "d" }, shown ? shown.getDate() : "–"),
+        h("span", { class: "m" }, shown ? fMon.format(shown) : "")),
       h("div", { class: "main" },
         h("div", { class: "title" }, it.kadro || "Kadro belirtilmedi"),
         h("div", { class: "org" }, [it.kurum, it.sehir].filter(Boolean).join(" · ") || "Kurum belirtilmedi"),
@@ -377,6 +404,17 @@
     if (error) { showState("Puanlar kaydedilemedi: " + error.message); return; }
     scores = data; closeOv("ovScores"); render(); toast("Puanların kaydedildi", null);
   });
+
+  // ---------- canlı geri sayım ----------
+  setInterval(() => {
+    if (!loaded || $("app").hidden) return;
+    let crossed = false;
+    document.querySelectorAll("[data-cd]").forEach((el) => {
+      const t = cdText(Number(el.dataset.cd));
+      if (t == null) crossed = true; else if (el.textContent !== t) el.textContent = t;
+    });
+    if (crossed) render();
+  }, 30000);
 
   // ---------- nav ----------
   document.querySelectorAll("#app .tab").forEach((t) => t.addEventListener("click", () => {
