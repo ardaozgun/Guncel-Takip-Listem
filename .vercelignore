@@ -1,0 +1,3 @@
+# Yayınlanmasına gerek olmayan dosyalar (sitenin adresinden indirilemesin)
+README.md
+supabase/

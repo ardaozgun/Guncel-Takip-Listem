@@ -63,7 +63,8 @@ module.exports = async (req, res) => {
   const msg = (req.body || {}).message;
   const raw = msg && (typeof msg.text === "string" ? msg.text : typeof msg.caption === "string" ? msg.caption : null);
   if (!msg || raw == null || !msg.chat || msg.chat.type !== "private") return res.status(200).send("ok");
-  const chatId = msg.chat.id;
+  const chatId = Number(msg.chat.id);
+  if (!Number.isSafeInteger(chatId)) return res.status(200).send("ok");
   const text = raw.trim();
   const reply = (t, withForm) => tg("sendMessage", { chat_id: chatId, text: t, parse_mode: "HTML", disable_web_page_preview: true,
     reply_markup: withForm ? formButton(siteUrl(req)) : undefined });

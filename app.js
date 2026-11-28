@@ -877,7 +877,7 @@
     e.preventDefault();
     const email = $("aEmail").value.trim(), password = $("aPass").value;
     if (!email || !password) { authMsg("E-posta ve şifreni yaz.", true); return; }
-    if (mode === "signup" && password.length < 6) { authMsg("Şifre en az 6 karakter olmalı.", true); return; }
+    if (mode === "signup" && password.length < 8) { authMsg("Şifre en az 8 karakter olmalı.", true); return; }
     const btn = $("authSubmit"); btn.disabled = true;
     try {
       if (mode === "login") {
@@ -904,7 +904,7 @@
     e.preventDefault();
     const password = $("rPass").value;
     const m = $("resetMsg");
-    if (password.length < 6) { m.textContent = "Şifre en az 6 karakter olmalı."; m.className = "msg bad"; m.hidden = false; return; }
+    if (password.length < 8) { m.textContent = "Şifre en az 8 karakter olmalı."; m.className = "msg bad"; m.hidden = false; return; }
     const { error } = await sb.auth.updateUser({ password });
     if (error) { m.textContent = trErr(error); m.className = "msg bad"; m.hidden = false; return; }
     recovering = false;

@@ -65,14 +65,14 @@
       </div>
       <form id="authForm" novalidate>
         <div class="field s6"><label for="aEmail">E-posta</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></div>
-        <div class="field s6"><label for="aPass">Şifre</label><input id="aPass" type="password" autocomplete="current-password" placeholder="En az 6 karakter"></div>
+        <div class="field s6"><label for="aPass">Şifre</label><input id="aPass" type="password" autocomplete="current-password" placeholder="En az 8 karakter"></div>
         <p class="msg" id="authMsg" hidden></p>
         <button class="btn solid" type="submit" id="authSubmit">Giriş yap</button>
         <button class="linkbtn" type="button" id="forgot">Şifremi unuttum</button>
       </form>
       <form id="resetForm" hidden novalidate>
         <h2>Yeni şifre belirle</h2>
-        <div class="field s6"><label for="rPass">Yeni şifre</label><input id="rPass" type="password" autocomplete="new-password" placeholder="En az 6 karakter"></div>
+        <div class="field s6"><label for="rPass">Yeni şifre</label><input id="rPass" type="password" autocomplete="new-password" placeholder="En az 8 karakter"></div>
         <p class="msg" id="resetMsg" hidden></p>
         <button class="btn solid" type="submit">Şifreyi kaydet</button>
       </form>
@@ -233,7 +233,7 @@
 </div>
 
 <noscript><p style="text-align:center;padding:16px">KPSS İlan Defteri'ni kullanmak için tarayıcında JavaScript'i aç.</p></noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="parse.js"></script>
 <script src="app.js"></script>
