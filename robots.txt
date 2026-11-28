@@ -1,2 +1,3 @@
+# Arama motorları siteyi tarayabilir ama listelemez: her sayfa "noindex" der (index.html ve vercel.json).
 User-agent: *
 Allow: /
