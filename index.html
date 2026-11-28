@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KPSS İlan Defteri</title>
-<meta name="description" content="KPSS ilanlarının son başvuru tarihlerini ve başvurularını takip et.">
-<meta name="theme-color" content="#0d6b69">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b69'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='17' font-weight='700' fill='white' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+<meta name="description" content="KPSS ilanlarının başvuru tarihlerini ve başvurularını takip et.">
+<meta name="theme-color" content="#e7eae6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121413" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="İlan Defteri">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,14 +25,16 @@
 <main class="auth" id="auth" hidden>
   <div class="auth-inner">
     <section class="pitch">
-      <div class="brand"><div class="mark" aria-hidden="true">K</div><div><h1 style="margin:0;font-size:18px;letter-spacing:-.01em">KPSS İlan Defteri</h1></div></div>
-      <h1>Son başvuru tarihini bir daha kaçırma.</h1>
-      <p>Takip ettiğin kamu ilanlarını ekle; kaç gün kaldığını, hangisine başvurduğunu ve hangi belgeyi hazırladığını tek yerde gör.</p>
+      <div class="pitch-top">
+        <div class="leaf big red" aria-hidden="true"><span class="lm" id="pM"></span><span class="ld" id="pD"></span><span class="lw" id="pW"></span></div>
+        <h1>Son başvuru günü <em>bugün</em> değil, hatırla.</h1>
+      </div>
+      <p>Takip ettiğin KPSS ilanlarını ekle. Başvurunun ne zaman açılacağını, kaç gün kaldığını ve hangisine başvurduğunu tek sayfada gör.</p>
       <ul class="feats">
-        <li><b>2 gün</b><span>Son tarihi yaklaşan ilanlar en üstte, kırmızıyla.</span></li>
-        <li><b>✓</b><span>Başvurduklarını tek dokunuşla işaretle, tarihi kaydedilsin.</span></li>
-        <li><b>P3 70</b><span>Puanını gir, hangi ilanda tabanı geçtiğini gör.</span></li>
-        <li><b>2/4</b><span>Diploma, adli sicil, e-Devlet… başvuru adımlarını tek tek işaretle.</span></li>
+        <li><b class="red">3 gün</b><span>Bitişi yaklaşan ilan kırmızı yaprakla en üstte.</span></li>
+        <li><b>Açılışa</b><span>Henüz başlamamış başvurular için ayrı geri sayım.</span></li>
+        <li><b>P94 70</b><span>Puanını bir kez gir; hangi ilanda tabanı geçtiğini gör.</span></li>
+        <li><b>Yapıştır</b><span>İlan metnini yapıştır, tarihler ve puan türü kendiliğinden dolsun.</span></li>
       </ul>
     </section>
 
@@ -34,23 +43,20 @@
         <button class="tab" role="tab" type="button" data-mode="login" aria-selected="true">Giriş yap</button>
         <button class="tab" role="tab" type="button" data-mode="signup" aria-selected="false">Hesap oluştur</button>
       </div>
-
       <form id="authForm" novalidate>
         <div class="field s6"><label for="aEmail">E-posta</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></div>
         <div class="field s6"><label for="aPass">Şifre</label><input id="aPass" type="password" autocomplete="current-password" placeholder="En az 6 karakter"></div>
         <p class="msg" id="authMsg" hidden></p>
-        <button class="btn primary" type="submit" id="authSubmit">Giriş yap</button>
+        <button class="btn solid" type="submit" id="authSubmit">Giriş yap</button>
         <button class="linkbtn" type="button" id="forgot">Şifremi unuttum</button>
       </form>
-
       <form id="resetForm" hidden novalidate>
         <h2>Yeni şifre belirle</h2>
         <div class="field s6"><label for="rPass">Yeni şifre</label><input id="rPass" type="password" autocomplete="new-password" placeholder="En az 6 karakter"></div>
         <p class="msg" id="resetMsg" hidden></p>
-        <button class="btn primary" type="submit">Şifreyi kaydet</button>
+        <button class="btn solid" type="submit">Şifreyi kaydet</button>
       </form>
-
-      <p class="fine">Her hesap yalnızca kendi ilanlarını görür.</p>
+      <p class="fine">Her hesap yalnızca kendi ilanlarını görür. Başka sitelerde kullanmadığın bir şifre seç.</p>
     </section>
   </div>
 </main>
@@ -59,52 +65,63 @@
 <div class="wrap" id="app" hidden>
   <header class="top">
     <div class="brand">
-      <div class="mark" aria-hidden="true">K</div>
-      <div><h1>KPSS İlan Defteri</h1><span id="today"></span></div>
+      <div class="leaf mini" aria-hidden="true"><span class="lm">KPSS</span><span class="ld">İ</span></div>
+      <div><b>İlan Defteri</b><small id="todayTxt"></small></div>
     </div>
     <div class="top-actions">
-      <span class="who" id="who"></span>
-      <button class="btn ghost" id="btnScores" type="button">Puanlarım</button>
-      <button class="btn ghost" id="btnOut" type="button">Çıkış</button>
-      <button class="btn primary" id="btnAdd" type="button">+ İlan ekle</button>
+      <button class="btn ghost" id="btnAcc" type="button">Hesabım</button>
+      <button class="btn solid" id="btnAdd" type="button">+ İlan ekle</button>
     </div>
   </header>
 
-  <section class="next" id="next" aria-live="polite">
-    <div class="calm">İlanların yükleniyor…</div>
+  <section class="overview">
+    <div class="today">
+      <div class="leaf big" id="tLeaf" aria-hidden="true"><span class="lm" id="tM"></span><span class="ld" id="tD"></span><span class="lw" id="tW"></span></div>
+      <div class="today-txt" id="todayBox"><h2>İlanların yükleniyor…</h2></div>
+    </div>
+    <div class="cal" id="cal"></div>
   </section>
 
   <div class="bar">
     <div class="tabs" role="tablist" aria-label="Görünüm">
-      <button class="tab" role="tab" data-v="yapilacak" type="button">Yapılacaklar <span class="c" id="cYap"></span></button>
-      <button class="tab" role="tab" data-v="basvurdum" type="button">Başvurduklarım <span class="c" id="cBas"></span></button>
-      <button class="tab" role="tab" data-v="arsiv" type="button">Kaçırdıklarım <span class="c" id="cArs"></span></button>
-      <button class="tab" role="tab" data-v="tumu" type="button">Tümü <span class="c" id="cTum"></span></button>
+      <button class="tab" role="tab" data-v="yapilacak" type="button">Yapılacaklar<span class="c" id="cYap"></span></button>
+      <button class="tab" role="tab" data-v="basvurdum" type="button">Başvurduklarım<span class="c" id="cBas"></span></button>
+      <button class="tab" role="tab" data-v="arsiv" type="button">Kaçırdıklarım<span class="c" id="cArs"></span></button>
+      <button class="tab" role="tab" data-v="tumu" type="button">Tümü<span class="c" id="cTum"></span></button>
     </div>
     <input class="search" id="q" type="search" placeholder="Kurum, kadro, şehir ara" aria-label="Ara">
   </div>
 
+  <div class="daychip" id="dayChip" hidden><span id="dayChipTxt"></span><button class="linkbtn" type="button" id="dayClear">Tüm günleri göster</button></div>
   <div class="groups" id="groups"></div>
   <p class="state" id="state"></p>
 </div>
 
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Geri al</button></div>
 
+<!-- İlan formu -->
 <div class="overlay" id="ovForm" hidden>
   <form class="sheet" id="form" novalidate>
     <h2 id="formTitle">Yeni ilan</h2>
+    <details class="paste" id="pasteBox">
+      <summary>İlan metninden doldur <span>— ilan yazısını yapıştır, alanlar kendiliğinden dolsun</span></summary>
+      <div class="paste-body">
+        <textarea id="fPaste" aria-label="İlan metni" placeholder="Kariyer Kapısı ya da kurumun sitesindeki ilan yazısını buraya yapıştır…"></textarea>
+        <div class="row2"><button class="btn sm" type="button" id="btnParse">Metinden doldur</button><span id="parseMsg"></span></div>
+      </div>
+    </details>
     <div class="fs">
-      <div class="field s3 wide-m"><label for="fKadro">Kadro / pozisyon *</label><input id="fKadro" placeholder="Zabıt Kâtibi" autocomplete="off"></div>
-      <div class="field s3 wide-m"><label for="fKurum">Kurum *</label><input id="fKurum" placeholder="Adalet Bakanlığı" autocomplete="off"></div>
-      <div class="field s3"><label for="fSon">Son başvuru *</label><input id="fSon" type="date"></div>
-      <div class="field s3"><label for="fBas">Başvuru başlangıcı</label><input id="fBas" type="date"></div>
-      <div class="field"><label for="fTur">Puan türü</label><select id="fTur"><option value="">—</option></select></div>
-      <div class="field"><label for="fMin">Taban puan</label><input id="fMin" type="number" step="0.001" min="0" max="100" inputmode="decimal" placeholder="70"></div>
-      <div class="field"><label for="fKont">Kontenjan</label><input id="fKont" type="number" min="0" inputmode="numeric" placeholder="12"></div>
-      <div class="field"><label for="fSehir">Şehir</label><input id="fSehir" placeholder="Ankara"></div>
-      <div class="field"><label for="fEgitim">Öğrenim</label><select id="fEgitim"><option value="">—</option><option>Ortaöğretim</option><option>Ön lisans</option><option>Lisans</option></select></div>
+      <div class="field s3 wide-m" data-k="kadro"><label for="fKadro">Kadro / pozisyon *</label><input id="fKadro" placeholder="Zabıt Kâtibi" autocomplete="off"></div>
+      <div class="field s3 wide-m" data-k="kurum"><label for="fKurum">Kurum *</label><input id="fKurum" placeholder="Adalet Bakanlığı" autocomplete="off"></div>
+      <div class="field s3" data-k="baslangic"><label for="fBas">Başvuru başlangıcı</label><input id="fBas" type="date"></div>
+      <div class="field s3" data-k="sonBasvuru"><label for="fSon">Son başvuru *</label><input id="fSon" type="date"></div>
+      <div class="field" data-k="puanTuru"><label for="fTur">Puan türü</label><select id="fTur"><option value="">—</option></select></div>
+      <div class="field" data-k="minPuan"><label for="fMin">Taban puan</label><input id="fMin" type="number" step="0.001" min="0" max="100" inputmode="decimal" placeholder="70"></div>
+      <div class="field" data-k="kontenjan"><label for="fKont">Kontenjan</label><input id="fKont" type="number" min="0" inputmode="numeric" placeholder="12"></div>
+      <div class="field" data-k="sehir"><label for="fSehir">Şehir</label><input id="fSehir" placeholder="Ankara"></div>
+      <div class="field" data-k="egitim"><label for="fEgitim">Öğrenim</label><select id="fEgitim"><option value="">—</option><option>Ortaöğretim</option><option>Ön lisans</option><option>Lisans</option></select></div>
       <div class="field"><label for="fDurum">Durum</label><select id="fDurum"></select></div>
-      <div class="field s6"><label for="fLink">İlan bağlantısı</label><input id="fLink" type="url" placeholder="https://www.kariyerkapisi.gov.tr/…"></div>
+      <div class="field s6" data-k="link"><label for="fLink">İlan bağlantısı</label><input id="fLink" type="url" placeholder="https://www.kariyerkapisi.gov.tr/…"></div>
       <div class="field s6"><label for="fAdim">Başvuru adımları</label><textarea id="fAdim" placeholder="Diploma ve transkripti tara&#10;Adli sicil kaydı al&#10;e-Devlet'ten başvuruyu tamamla"></textarea><span class="help">Her satır işaretlenebilir bir adım olur.</span></div>
       <div class="field s6"><label for="fNot">Notlar</label><textarea id="fNot" placeholder="Şartlar, sınav/mülakat tarihi, aklında tutman gerekenler"></textarea></div>
     </div>
@@ -113,26 +130,48 @@
       <button class="btn danger" id="btnDel" type="button" hidden>Sil</button>
       <div class="r">
         <button class="btn" type="button" data-close>Vazgeç</button>
-        <button class="btn primary" type="submit" id="btnSave">Kaydet</button>
+        <button class="btn solid" type="submit" id="btnSave">Kaydet</button>
       </div>
     </div>
   </form>
 </div>
 
+<!-- Puanlar -->
 <div class="overlay" id="ovScores" hidden>
   <form class="sheet" id="scoreForm" novalidate>
     <h2>Puanlarım</h2>
-    <p class="hint">Puanlarını girersen her ilanda taban puanı geçip geçmediğin görünür. Boş bıraktığın puan türleri hesaba katılmaz.</p>
+    <p class="hint">Puanlarını girersen her ilanda tabanı geçip geçmediğin görünür. Boş bıraktığın puan türleri hesaba katılmaz.</p>
     <div class="fs" id="scoreFields"></div>
     <div class="foot"><div class="r">
       <button class="btn" type="button" data-close>Vazgeç</button>
-      <button class="btn primary" type="submit">Kaydet</button>
+      <button class="btn solid" type="submit">Kaydet</button>
     </div></div>
   </form>
 </div>
 
+<!-- Hesap -->
+<div class="overlay" id="ovAcc" hidden>
+  <div class="sheet narrow" role="dialog" aria-labelledby="accTitle">
+    <h2 id="accTitle">Hesabım</h2>
+    <div class="acc">
+      <span class="who" id="who"></span>
+      <button class="btn" type="button" id="btnScores">Puanlarım</button>
+      <button class="btn" type="button" id="btnInstall">Telefona uygulama olarak ekle</button>
+      <div class="install-help" id="installHelp" hidden>
+        <b>iPhone (Safari):</b>
+        <ol><li>Alttaki paylaş düğmesine (kare ve yukarı ok) dokun.</li><li><b>Ana Ekrana Ekle</b>'yi seç, sonra <b>Ekle</b>'ye dokun.</li></ol>
+        <b>Android (Chrome):</b>
+        <ol><li>Sağ üstteki üç noktaya (⋮) dokun.</li><li><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.</li></ol>
+      </div>
+      <button class="btn" type="button" id="btnOut">Çıkış yap</button>
+    </div>
+    <div class="foot"><div class="r"><button class="btn" type="button" data-close>Kapat</button></div></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="parse.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

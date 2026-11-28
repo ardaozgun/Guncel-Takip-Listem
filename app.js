@@ -15,12 +15,14 @@
   const configured = cfg.supabaseUrl && cfg.supabaseAnonKey && !/BURAYA/.test(cfg.supabaseUrl + cfg.supabaseAnonKey);
   const sb = configured && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
-  let user = null, items = [], scores = {}, loaded = false, query = "", editingId = null;
+  let user = null, items = [], scores = {}, loaded = false, query = "", editingId = null, dayFilter = null;
   const openRows = new Set();
   let view = "yapilacak";
   try { view = localStorage.getItem("kpss-view") || "yapilacak"; } catch (e) {}
+  const now0 = new Date();
+  let calMonth = new Date(now0.getFullYear(), now0.getMonth(), 1);
 
-  // ---------- helpers ----------
+  // ---------- yardımcılar ----------
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
     if (attrs) for (const [k, v] of Object.entries(attrs)) {
@@ -37,8 +39,12 @@
   const parse = (s) => { if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(s)) return null; const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
   const daysLeft = (s) => { const d = parse(s); return d ? Math.round((d - today()) / 86400000) : null; };
   const fMon = new Intl.DateTimeFormat("tr-TR", { month: "short" });
+  const fMonLong = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" });
+  const fWd = new Intl.DateTimeFormat("tr-TR", { weekday: "short" });
+  const fWdLong = new Intl.DateTimeFormat("tr-TR", { weekday: "long" });
   const fLong = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long" });
   const fDate = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+  const fDM = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" });
   const fShort = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
   const num = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
   const fN = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 3 });
@@ -47,6 +53,7 @@
   const isOpen = (it) => { const d = daysLeft(it.sonBasvuru); return d == null || d >= 0; };
   const steps = (it) => Array.isArray(it.adimlar) ? it.adimlar.filter((s) => s && typeof s.t === "string") : [];
   const byDeadline = (a, b) => (a.sonBasvuru || "9999").localeCompare(b.sonBasvuru || "9999");
+
   // Başvuru penceresi: açılış günü 00:00, son gün 23:59
   const openAt = (it) => { const d = parse(it.baslangic); return d ? d.getTime() : null; };
   const endAt = (it) => { const d = parse(it.sonBasvuru); return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59).getTime() : null; };
@@ -57,7 +64,14 @@
     const d = Math.floor(ms / 864e5), hh = Math.floor((ms % 864e5) / 36e5), mm = Math.floor((ms % 36e5) / 6e4);
     return d >= 1 ? `${d} gün ${hh} sa` : hh >= 1 ? `${hh} sa ${mm} dk` : `${mm} dk`;
   }
-  const leftText = (d) => d == null ? "tarih yok" : d < 0 ? `${-d} gün önce` : d === 0 ? "bugün son" : d === 1 ? "yarın son" : `${d} gün`;
+  const monAbbr = (d) => fMon.format(d).replace(".", "");
+
+  function leaf(date, tone, extra) {
+    return h("div", { class: "leaf" + (tone ? " " + tone : "") + (extra ? " " + extra : ""), "aria-hidden": "true" },
+      h("span", { class: "lm" }, date ? monAbbr(date) : "—"),
+      h("span", { class: "ld" }, date ? date.getDate() : "?"),
+      h("span", { class: "lw" }, date ? fWd.format(date).replace(".", "") : ""));
+  }
 
   // DB satırı <-> uygulama nesnesi
   const MAP = { sonBasvuru: "son_basvuru", puanTuru: "puan_turu", minPuan: "min_puan", basvuruTarihi: "basvuru_tarihi", not: "notlar",
@@ -74,9 +88,16 @@
     return it;
   }
 
-  $("today").textContent = "Bugün " + fLong.format(today());
+  function paintToday() {
+    const t = today();
+    for (const [m, d, w] of [["tM", "tD", "tW"], ["pM", "pD", "pW"]]) {
+      if ($(m)) { $(m).textContent = monAbbr(t); $(d).textContent = t.getDate(); $(w).textContent = fWdLong.format(t); }
+    }
+    $("todayTxt").textContent = fLong.format(t);
+  }
+  paintToday();
 
-  // ---------- classify ----------
+  // ---------- sınıflama ----------
   function buckets() {
     const todo = [], applied = [], missed = [];
     for (const it of items) {
@@ -88,28 +109,33 @@
     return { todo, applied, missed };
   }
   function matches(it) {
+    if (dayFilter && it.sonBasvuru !== dayFilter && it.baslangic !== dayFilter) return false;
     const q = query.trim().toLocaleLowerCase("tr");
     if (!q) return true;
     return [it.kurum, it.kadro, it.sehir, it.puanTuru, it.not].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(q);
   }
   function groupsFor(b) {
+    if (dayFilter) return [{ title: "", cls: "", items: items.slice().sort(byDeadline) }];
     if (view === "yapilacak") {
       const g = [
-        { title: "Son 3 gün", cls: "g-urgent", items: [] },
-        { title: "Bu hafta", cls: "g-warn", items: [] },
+        { title: "Son 3 gün", cls: "g-red", items: [] },
+        { title: "Bu hafta", cls: "", items: [] },
         { title: "Bu ay", cls: "", items: [] },
         { title: "Daha ileride", cls: "", items: [] },
+        { title: "Başvurusu henüz açılmadı", cls: "", items: [] },
       ];
       for (const it of b.todo) {
+        if (notYetOpen(it)) { g[4].items.push(it); continue; }
         const d = daysLeft(it.sonBasvuru);
         (d == null ? g[3] : d <= 3 ? g[0] : d <= 7 ? g[1] : d <= 31 ? g[2] : g[3]).items.push(it);
       }
-      g.forEach((x) => x.items.sort(byDeadline));
+      g.slice(0, 4).forEach((x) => x.items.sort(byDeadline));
+      g[4].items.sort((a, c) => openAt(a) - openAt(c));
       return g;
     }
     if (view === "basvurdum") {
-      const order = [["sinav", "Sınav / mülakat aşamasında", "g-warn"], ["basvurdum", "Sonuç bekleniyor", ""], ["kazandim", "Kazandıklarım", "g-ok"], ["olmadi", "Olmayanlar", ""]];
-      return order.map(([s, title, cls]) => ({ title, cls, items: b.applied.filter((i) => durumOf(i) === s).sort((x, y) => (y.basvuruTarihi || "").localeCompare(x.basvuruTarihi || "")) }));
+      const order = [["sinav", "Sınav / mülakat aşamasında"], ["basvurdum", "Sonuç bekleniyor"], ["kazandim", "Kazandıklarım"], ["olmadi", "Olmayanlar"]];
+      return order.map(([s, title]) => ({ title, cls: "", items: b.applied.filter((i) => durumOf(i) === s).sort((x, y) => (y.basvuruTarihi || "").localeCompare(x.basvuruTarihi || "")) }));
     }
     if (view === "arsiv") {
       return [
@@ -118,10 +144,10 @@
       ];
     }
     const all = items.slice().sort((a, c) => { const oa = isOpen(a), oc = isOpen(c); return oa !== oc ? (oa ? -1 : 1) : oa ? byDeadline(a, c) : byDeadline(c, a); });
-    return [{ title: "Tüm ilanlar", cls: "", items: all }];
+    return [{ title: "", cls: "", items: all }];
   }
 
-  // ---------- render ----------
+  // ---------- çizim ----------
   function render() {
     if (!loaded) return;
     const b = buckets();
@@ -129,20 +155,25 @@
     $("cBas").textContent = b.applied.length || "";
     $("cArs").textContent = b.missed.length || "";
     $("cTum").textContent = items.length || "";
-    document.querySelectorAll("#app .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.v === view)));
-    renderNext(b.todo);
+    document.querySelectorAll("#app .tab").forEach((t) => t.setAttribute("aria-selected", String(!dayFilter && t.dataset.v === view)));
+    renderToday(b.todo);
+    renderCal();
+
+    $("dayChip").hidden = !dayFilter;
+    if (dayFilter) $("dayChipTxt").replaceChildren(h("b", null, fLong.format(parse(dayFilter))), " gününe ait ilanlar");
 
     const wrap = $("groups");
     if (!items.length) {
       wrap.replaceChildren(h("div", { class: "empty" },
-        h("strong", null, "Henüz ilan eklemedin"),
-        h("span", null, "Takip ettiğin ilk ilanı ekle. Son başvuruya kaç gün kaldığını ve başvurup başvurmadığını burada görürsün."),
-        h("button", { class: "btn primary", type: "button", onclick: () => openForm(null) }, "+ İlk ilanı ekle")));
+        h("strong", null, "Defterin boş"),
+        h("span", null, "Takip ettiğin ilk ilanı ekle. İlan yazısını yapıştırırsan tarihler ve puan türü kendiliğinden dolar."),
+        h("button", { class: "btn solid", type: "button", onclick: () => openForm(null) }, "+ İlk ilanı ekle")));
       return;
     }
     const gs = groupsFor(b).map((g) => ({ ...g, items: g.items.filter(matches) })).filter((g) => g.items.length);
     if (!gs.length) {
-      const msg = query ? ["Aramana uyan ilan yok", "Başka bir kelime dene ya da aramayı temizle."]
+      const msg = dayFilter ? ["O gün için ilan yok", "Takvimden başka bir gün seç."]
+        : query ? ["Aramana uyan ilan yok", "Başka bir kelime dene ya da aramayı temizle."]
         : view === "yapilacak" ? ["Bekleyen başvurun yok", "Açık ilanların hepsine başvurmuşsun. Yeni bir ilan bulduğunda ekle."]
         : view === "basvurdum" ? ["Henüz başvuru işaretlemedin", "Başvurduğun ilanda “Başvurdum” düğmesine bastığında burada görünür."]
         : ["Kaçırdığın ilan yok", "Süresi başvurmadan dolan ilanlar burada toplanır."];
@@ -150,100 +181,142 @@
       return;
     }
     wrap.replaceChildren(...gs.map((g) => h("section", { class: "group " + g.cls },
-      view !== "tumu" ? h("h2", null, h("span", { class: "dot" }), g.title, h("span", { class: "c" }, g.items.length)) : null,
+      g.title ? h("h3", null, g.title, h("span", { class: "c" }, g.items.length)) : null,
       h("div", { class: "rows" }, g.items.map(row)))));
   }
 
-  function renderNext(todo) {
-    const box = $("next");
-    const opened = todo.filter((i) => !notYetOpen(i));
-    const next = opened.filter((i) => daysLeft(i.sonBasvuru) != null).sort(byDeadline)[0];
-    box.className = "next";
-    const upcoming = todo.filter(notYetOpen).sort((a, b) => openAt(a) - openAt(b))[0];
-    if (!next && upcoming) {
-      box.replaceChildren(
-        h("div", { class: "big" }, h("b", null, Math.max(0, daysLeft(upcoming.baslangic))), h("small", null, "gün")),
-        h("div", null,
-          h("div", { class: "eyebrow" }, "Sıradaki başvuru açılışı"),
-          h("div", { class: "what" }, upcoming.kadro || "Kadro yok"),
-          h("div", { class: "sub" }, [upcoming.kurum, fLong.format(parse(upcoming.baslangic)) + " açılıyor"].filter(Boolean).join(" · "))));
-      return;
+  function renderToday(todo) {
+    const box = $("todayBox");
+    const opened = todo.filter((i) => !notYetOpen(i) && daysLeft(i.sonBasvuru) != null);
+    const lastDay = opened.filter((i) => daysLeft(i.sonBasvuru) === 0);
+    const week = opened.filter((i) => daysLeft(i.sonBasvuru) <= 7);
+    const opensToday = todo.filter((i) => i.baslangic && daysLeft(i.baslangic) === 0);
+    $("tLeaf").className = "leaf big" + (lastDay.length ? " red" : "");
+
+    let head;
+    if (!items.length) head = h("h2", null, "Hoş geldin. İlk ilanını ekleyince burada ne zaman ne yapman gerektiği yazacak.");
+    else if (lastDay.length) head = h("h2", null, "Bugün ", h("em", null, `${lastDay.length} ilanın son günü`), ". Henüz başvurmadın.");
+    else if (week.length) head = h("h2", null, `Bu hafta ${week.length} ilanın başvurusu bitiyor.`);
+    else if (opened.length) head = h("h2", null, "Bu hafta biten ilan yok. Acele etmen gereken bir şey görünmüyor.");
+    else head = h("h2", null, "Şu an başvurusu açık, bekleyen ilanın yok.");
+
+    const kids = [head];
+    if (opensToday.length) kids.push(h("div", { class: "nextline" }, h("span", { class: "k" }, "Bugün açılan başvuru"), h("span", { class: "t" }, opensToday.map((i) => i.kadro).join(", "))));
+    const next = opened.slice().sort(byDeadline)[0];
+    if (next) {
+      const d = daysLeft(next.sonBasvuru);
+      kids.push(h("div", { class: "nextline" },
+        h("span", { class: "k" }, "Sıradaki son tarih"),
+        h("span", { class: "t" }, next.kadro || "Kadro yok"),
+        h("span", { class: "s" }, [next.kurum, fDM.format(parse(next.sonBasvuru))].filter(Boolean).join(" · ") + " · bitişe ",
+          h("b", { class: d <= 3 ? "red" : null, "data-cd": String(endAt(next)) }, cdText(endAt(next)) || "–")),
+        h("button", { class: "btn solid", type: "button", onclick: () => setStatus(next, "basvurdum") }, "Başvurdum")));
+    } else {
+      const up = todo.filter(notYetOpen).sort((a, c) => openAt(a) - openAt(c))[0];
+      if (up) kids.push(h("div", { class: "nextline" },
+        h("span", { class: "k" }, "Sıradaki açılış"),
+        h("span", { class: "t" }, up.kadro || "Kadro yok"),
+        h("span", { class: "s" }, [up.kurum, fDM.format(parse(up.baslangic))].filter(Boolean).join(" · ") + " · açılışa ",
+          h("b", { "data-cd": String(openAt(up)) }, cdText(openAt(up)) || "–"))));
     }
-    if (!next) {
-      box.replaceChildren(h("div", { class: "calm" }, items.length
-        ? h("span", null, h("b", null, "Bekleyen başvurun yok. "), "Yeni bir ilan gördüğünde eklemeyi unutma.")
-        : h("span", null, h("b", null, "Hoş geldin. "), "İlk ilanını eklediğinde son başvurusu en yakın olan burada görünür.")));
-      return;
+    box.replaceChildren(...kids);
+  }
+
+  function renderCal() {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    const marks = {};
+    const add = (key, cls) => { (marks[key] = marks[key] || new Set()).add(cls); };
+    for (const it of items) {
+      const s = durumOf(it);
+      if (it.sonBasvuru) add(it.sonBasvuru, APPLIED.has(s) || s === "vazgectim" ? "a" : "d");
+      if (it.baslangic && s === "takipte") add(it.baslangic, "o");
     }
-    const d = daysLeft(next.sonBasvuru);
-    if (d <= 3) box.classList.add("hot");
-    const others = opened.filter((i) => i !== next && daysLeft(i.sonBasvuru) != null && daysLeft(i.sonBasvuru) <= 7).length;
-    box.replaceChildren(
-      h("div", { class: "big" }, h("b", null, d), h("small", null, d === 0 ? "gün · bugün son" : "gün")),
-      h("div", null,
-        h("div", { class: "eyebrow" }, "Sıradaki son tarih"),
-        h("div", { class: "what" }, next.kadro || "Kadro yok"),
-        h("div", { class: "sub" }, [next.kurum, fLong.format(parse(next.sonBasvuru))].filter(Boolean).join(" · ") + (others ? ` · bu hafta ${others} ilan daha var` : ""))),
-      h("button", { class: "btn primary", type: "button", onclick: () => setStatus(next, "basvurdum") }, "Başvurdum"));
+    const first = new Date(y, m, 1);
+    const lead = (first.getDay() + 6) % 7; // haftayı pazartesi başlat
+    const days = new Date(y, m + 1, 0).getDate();
+    const tISO = iso(today());
+    const cells = [];
+    ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].forEach((w, i) => cells.push(h("span", { class: "wd" + (i === 6 ? " sun" : "") }, w)));
+    for (let i = 0; i < lead; i++) cells.push(h("span", { class: "day out" }));
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(y, m, d), key = iso(date);
+      const mk = marks[key];
+      const cls = ["day"];
+      if (date.getDay() === 0) cls.push("sun");
+      if (key < tISO) cls.push("past");
+      if (key === tISO) cls.push("today");
+      if (key === dayFilter) cls.push("sel");
+      const label = fDate.format(date) + (mk ? ": " + [mk.has("d") && "son başvuru", mk.has("o") && "başvuru açılışı", mk.has("a") && "başvurulmuş ilan"].filter(Boolean).join(", ") : "");
+      cells.push(h("button", { class: cls.join(" "), type: "button", "aria-label": label, "aria-pressed": String(key === dayFilter),
+        onclick: () => { dayFilter = dayFilter === key ? null : key; render(); } },
+        String(d), mk ? h("span", { class: "dots" }, ["d", "o", "a"].filter((c) => mk.has(c)).map((c) => h("i", { class: c === "d" ? null : c }))) : null));
+    }
+    $("cal").replaceChildren(
+      h("div", { class: "cal-head" },
+        h("button", { type: "button", "aria-label": "Önceki ay", onclick: () => { calMonth = new Date(y, m - 1, 1); renderCal(); } }, "‹"),
+        h("b", null, fMonLong.format(first)),
+        h("button", { type: "button", "aria-label": "Sonraki ay", onclick: () => { calMonth = new Date(y, m + 1, 1); renderCal(); } }, "›")),
+      h("div", { class: "cal-grid" }, cells),
+      h("div", { class: "cal-key" },
+        h("span", null, h("i"), "son başvuru"), h("span", null, h("i", { class: "o" }), "açılış"), h("span", null, h("i", { class: "a" }), "başvurulmuş")));
   }
 
   function row(it) {
     const s = durumOf(it);
     const d = daysLeft(it.sonBasvuru);
-    const date = parse(it.sonBasvuru);
     const open = openRows.has(it.id);
     const st = steps(it);
     const done = st.filter((x) => x.ok).length;
+    const waiting = s === "takipte" && notYetOpen(it);
+    const shown = waiting ? parse(it.baslangic) : parse(it.sonBasvuru);
 
-    const tags = [];
-    if (it.puanTuru) tags.push(h("span", { class: "tag" }, it.puanTuru + (num(it.minPuan) != null ? " ≥ " + fN(num(it.minPuan)) : "")));
+    const meta = [];
+    if (it.puanTuru) meta.push(it.puanTuru + (num(it.minPuan) != null ? " · taban " + fN(num(it.minPuan)) : ""));
+    if (num(it.kontenjan) != null) meta.push(`${num(it.kontenjan)} kişi`);
+    if (it.egitim) meta.push(it.egitim);
+    if (st.length) meta.push(`adımlar ${done}/${st.length}`);
     const mine = it.puanTuru ? num(scores[it.puanTuru]) : null, min = num(it.minPuan);
-    if (mine != null && min != null) tags.push(h("span", { class: "tag " + (mine >= min ? "fit" : "nofit") }, mine >= min ? "Puanın yetiyor" : `${fN(min - mine)} puan eksik`));
-    if (num(it.kontenjan) != null) tags.push(h("span", { class: "tag" }, `${num(it.kontenjan)} kişi`));
-    if (it.egitim) tags.push(h("span", { class: "tag" }, it.egitim));
-    if (st.length) tags.push(h("span", { class: "tag" + (done === st.length ? " steps-done" : "") }, `Adımlar ${done}/${st.length}`));
+    const fit = mine != null && min != null ? (mine >= min ? h("span", { class: "fit" }, "puanın yetiyor") : h("span", { class: "nofit" }, `${fN(min - mine)} puan eksik`)) : null;
+    const metaEl = meta.length || fit ? h("div", { class: "meta" }, meta.join(" · "), meta.length && fit ? " · " : null, fit) : null;
 
-    const waiting = notYetOpen(it);
-    const shown = waiting ? parse(it.baslangic) : date;
-    let side;
-    const cd = (label, target, cls) => h("span", { class: cls },
-      h("small", null, label), h("span", { "data-cd": target != null ? String(target) : null }, target != null ? (cdText(target) || "–") : "tarih yok"));
-    if (s === "takipte" && waiting) {
-      side = [cd("Açılışa", openAt(it), "left soon")];
+    let tone = "", side;
+    if (waiting) {
+      tone = "blue";
+      side = [h("span", { class: "cd blue" }, h("small", null, "açılışa"), h("span", { "data-cd": String(openAt(it)) }, cdText(openAt(it)) || "–"))];
     } else if (s === "takipte" && isOpen(it)) {
-      const lc = d != null && d <= 3 ? "left urgent" : d != null && d <= 7 ? "left warn" : "left";
-      side = [cd("Bitişe", endAt(it), lc),
-        h("button", { class: "btn do", type: "button", onclick: (e) => { e.stopPropagation(); setStatus(it, "basvurdum"); } }, "Başvurdum")];
+      tone = d != null && d <= 3 ? "red" : "";
+      const c = d != null && d <= 3 ? "cd red" : d != null && d <= 7 ? "cd amber" : "cd";
+      side = [h("span", { class: c }, h("small", null, "bitişe"), h("span", { "data-cd": endAt(it) != null ? String(endAt(it)) : null }, endAt(it) != null ? (cdText(endAt(it)) || "–") : "tarih yok")),
+        h("button", { class: "btn sm", type: "button", onclick: (e) => { e.stopPropagation(); setStatus(it, "basvurdum"); } }, "Başvurdum")];
     } else if (s === "takipte") {
-      side = [h("span", { class: "pill" }, "Kaçırıldı")];
+      side = [h("span", { class: "status" }, "Kaçırıldı")];
     } else {
-      side = [h("span", { class: "pill p-" + s }, s === "basvurdum" && parse(it.basvuruTarihi) ? `Başvuruldu · ${fShort.format(parse(it.basvuruTarihi))}` : DURUM_AD[s])];
+      side = [h("span", { class: "status s-" + s }, s === "basvurdum" && parse(it.basvuruTarihi) ? `Başvuruldu · ${fShort.format(parse(it.basvuruTarihi))}` : DURUM_AD[s])];
     }
+    const dim = s !== "takipte" || !isOpen(it);
 
     const toggle = () => { openRows.has(it.id) ? openRows.delete(it.id) : openRows.add(it.id); render(); };
     const r = h("div", { class: "row", role: "button", tabindex: "0", "aria-expanded": String(open), onclick: toggle,
+      title: shown ? (waiting ? "Başvuru açılışı: " : "Son başvuru: ") + fDate.format(shown) : null,
       onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } },
-      h("div", { class: "when" + (waiting ? " opening" : ""), title: shown ? (waiting ? "Başvuru açılışı: " : "Son başvuru: ") + fDate.format(shown) : "" },
-        h("span", { class: "k" }, waiting ? "Açılış" : "Son gün"),
-        h("span", { class: "d" }, shown ? shown.getDate() : "–"),
-        h("span", { class: "m" }, shown ? fMon.format(shown) : "")),
+      leaf(shown, tone, dim ? "dim" : ""),
       h("div", { class: "main" },
         h("div", { class: "title" }, it.kadro || "Kadro belirtilmedi"),
         h("div", { class: "org" }, [it.kurum, it.sehir].filter(Boolean).join(" · ") || "Kurum belirtilmedi"),
-        tags.length ? h("div", { class: "tags" }, tags) : null),
-      h("div", { class: "side" }, side, h("span", { class: "chev", "aria-hidden": "true" }, "▶")));
+        metaEl),
+      h("div", { class: "side" }, side));
 
-    return h("div", { class: "item" + (open ? " open" : "") }, r, open ? detail(it) : null);
+    return h("div", { class: "item" + (open ? " open" : "") + (APPLIED.has(s) ? " applied" : "") }, r, open ? detail(it) : null);
   }
 
   function detail(it) {
     const st = steps(it);
     const facts = [
+      ["Başvuru açılışı", parse(it.baslangic) ? fDate.format(parse(it.baslangic)) : null],
       ["Son başvuru", parse(it.sonBasvuru) ? fDate.format(parse(it.sonBasvuru)) : null],
-      ["Başvuru başlangıcı", parse(it.baslangic) ? fDate.format(parse(it.baslangic)) : null],
       ["Başvurduğun tarih", parse(it.basvuruTarihi) ? fDate.format(parse(it.basvuruTarihi)) : null],
       ["Senin puanın", it.puanTuru && num(scores[it.puanTuru]) != null ? `${it.puanTuru}: ${fN(num(scores[it.puanTuru]))}` : null],
-    ].filter((f) => f[1]);
+    ].filter((x) => x[1]);
     const link = safeUrl(it.link);
     const sel = h("select", { "aria-label": "Durum", onchange: (e) => setStatus(it, e.target.value) },
       DURUMLAR.map(([v, t]) => { const o = h("option", { value: v }, t); if (v === durumOf(it)) o.selected = true; return o; }));
@@ -262,7 +335,7 @@
         link ? h("a", { class: "ext", href: link, target: "_blank", rel: "noopener" }, "İlanı aç ↗") : null));
   }
 
-  // ---------- data ----------
+  // ---------- veri ----------
   function showState(t) { $("state").textContent = t || ""; }
   function replaceLocal(it) { const i = items.findIndex((x) => x.id === it.id); if (i >= 0) items[i] = it; else items.push(it); }
 
@@ -278,7 +351,6 @@
     loaded = true;
     render();
   }
-
   async function patchItem(id, patch) {
     const { data, error } = await sb.from("ilanlar").update(toRow(patch)).eq("id", id).select().single();
     if (error) throw error;
@@ -300,7 +372,7 @@
     $("toastMsg").textContent = msg; undoFn = undo; $("toastUndo").hidden = !undo; $("toast").hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("toast").hidden = true), 6000);
   }
-  $("toastUndo").addEventListener("click", () => { $("toast").hidden = true; const f = undoFn; undoFn = null; f && f(); });
+  $("toastUndo").addEventListener("click", () => { $("toast").hidden = true; const fn = undoFn; undoFn = null; fn && fn(); });
 
   async function setStatus(it, durum) {
     const prev = { durum: durumOf(it), basvuruTarihi: it.basvuruTarihi ?? null };
@@ -313,24 +385,24 @@
         () => patchItem(it.id, prev).catch(() => showState("Geri alınamadı, durumu elle değiştir.")));
     } catch (e) { showState("Kaydedilemedi. Bağlantını kontrol edip tekrar dene."); render(); }
   }
-
   async function toggleStep(it, i, ok) {
     const st = steps(it).map((x, j) => ({ t: x.t, ok: j === i ? ok : !!x.ok }));
     try { await patchItem(it.id, { adimlar: st }); }
     catch (e) { showState("Adım kaydedilemedi, tekrar dene."); render(); }
   }
 
-  // ---------- form ----------
+  // ---------- pencereler ----------
   const f = (id) => $(id);
   TURLER.forEach((t) => f("fTur").append(h("option", { value: t }, t)));
   DURUMLAR.forEach(([v, t]) => f("fDurum").append(h("option", { value: v }, t)));
-
   const openOv = (id) => { $(id).hidden = false; };
   const closeOv = (id) => { $(id).hidden = true; };
   document.querySelectorAll(".overlay").forEach((ov) => ov.addEventListener("click", (e) => {
     if (e.target === ov || e.target.closest("[data-close]")) closeOv(ov.id);
   }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay").forEach((o) => (o.hidden = true)); });
+
+  function clearFilled() { document.querySelectorAll("#form .field.filled").forEach((x) => x.classList.remove("filled")); }
 
   function openForm(it) {
     editingId = it ? it.id : null;
@@ -342,17 +414,42 @@
     f("fEgitim").value = it?.egitim || ""; f("fDurum").value = it ? durumOf(it) : "takipte";
     f("fLink").value = it?.link || ""; f("fNot").value = it?.not || "";
     f("fAdim").value = it ? steps(it).map((x) => x.t).join("\n") : "";
+    f("fPaste").value = ""; $("parseMsg").textContent = ""; $("parseMsg").className = "";
+    $("pasteBox").hidden = !!it; $("pasteBox").open = false;
+    clearFilled();
     $("formErr").hidden = true;
     const del = $("btnDel"); del.hidden = !it; del.classList.remove("armed"); del.textContent = "Sil";
     openOv("ovForm");
     setTimeout(() => f("fKadro").focus(), 30);
   }
 
+  // İlan metninden doldur
+  const PARSE_TO_FIELD = { kadro: "fKadro", kurum: "fKurum", baslangic: "fBas", sonBasvuru: "fSon", puanTuru: "fTur", minPuan: "fMin", kontenjan: "fKont", sehir: "fSehir", egitim: "fEgitim", link: "fLink" };
+  $("btnParse").addEventListener("click", () => {
+    const text = f("fPaste").value;
+    const msg = $("parseMsg");
+    if (!text.trim()) { msg.textContent = "Önce ilan metnini yapıştır."; msg.className = "err"; return; }
+    const r = (window.parseIlan && window.parseIlan(text)) || {};
+    clearFilled();
+    let n = 0;
+    for (const [k, id] of Object.entries(PARSE_TO_FIELD)) {
+      if (r[k] == null || r[k] === "") continue;
+      f(id).value = r[k]; n++;
+      f(id).closest(".field").classList.add("filled");
+    }
+    if (n) {
+      msg.textContent = `${n} alan dolduruldu. Mavi alanları ilanla karşılaştırıp kontrol et.` + (r.sonBasvuru ? "" : " Son başvuru tarihini bulamadım, elle gir.");
+      msg.className = "ok";
+    } else { msg.textContent = "Metinde tanıdığım bir bilgi bulamadım. Alanları elle doldur."; msg.className = "err"; }
+  });
+
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const err = $("formErr");
     const kurum = f("fKurum").value.trim(), kadro = f("fKadro").value.trim(), son = f("fSon").value;
     if (!kadro || !kurum || !son) { err.textContent = "Kadro, kurum ve son başvuru tarihini doldur."; err.hidden = false; return; }
+    const bas = f("fBas").value;
+    if (bas && bas > son) { err.textContent = "Başvuru başlangıcı, son başvuru tarihinden sonra olamaz."; err.hidden = false; return; }
     const link = f("fLink").value.trim();
     if (link && !/^https:\/\//i.test(link)) { err.textContent = "Bağlantı https:// ile başlamalı."; err.hidden = false; return; }
     const old = items.find((i) => i.id === editingId);
@@ -362,7 +459,7 @@
     const durum = f("fDurum").value;
     const kont = num(f("fKont").value);
     const data = {
-      kurum, kadro, sonBasvuru: son, baslangic: f("fBas").value || null,
+      kurum, kadro, sonBasvuru: son, baslangic: bas || null,
       puanTuru: f("fTur").value || null, minPuan: num(f("fMin").value), kontenjan: kont == null ? null : Math.round(kont),
       sehir: f("fSehir").value.trim() || null, egitim: f("fEgitim").value || null,
       durum, link: link || null, not: f("fNot").value.trim() || null, adimlar,
@@ -373,7 +470,7 @@
       if (editingId) await patchItem(editingId, data);
       else await insertItem(data);
       closeOv("ovForm");
-      toast(editingId ? "Değişiklikler kaydedildi" : "İlan eklendi", null);
+      toast(editingId ? "Değişiklikler kaydedildi" : "İlan deftere eklendi", null);
     } catch (ex) {
       err.textContent = "Kaydedilemedi: " + (ex?.message || "bağlantını kontrol edip tekrar dene.");
       err.hidden = false;
@@ -390,12 +487,12 @@
     } catch (e) { $("formErr").textContent = "Silinemedi, tekrar dene."; $("formErr").hidden = false; }
   });
 
-  // ---------- scores ----------
+  // ---------- puanlar ----------
   const SCORE_TURLER = TURLER.filter((t) => t !== "Diğer");
   SCORE_TURLER.forEach((t) => $("scoreFields").append(h("div", { class: "field" },
     h("label", { for: "sc-" + t }, t),
     h("input", { id: "sc-" + t, type: "number", step: "0.00001", min: "0", max: "100", inputmode: "decimal", placeholder: "—" }))));
-  $("btnScores").addEventListener("click", () => { SCORE_TURLER.forEach((t) => ($("sc-" + t).value = scores[t] ?? "")); openOv("ovScores"); });
+  $("btnScores").addEventListener("click", () => { closeOv("ovAcc"); SCORE_TURLER.forEach((t) => ($("sc-" + t).value = scores[t] ?? "")); openOv("ovScores"); });
   $("scoreForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const data = {};
@@ -405,9 +502,32 @@
     scores = data; closeOv("ovScores"); render(); toast("Puanların kaydedildi", null);
   });
 
+  // ---------- hesap / telefona ekle ----------
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  const standalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  $("btnAcc").addEventListener("click", () => {
+    $("installHelp").hidden = true;
+    $("btnInstall").hidden = standalone();
+    openOv("ovAcc");
+  });
+  $("btnInstall").addEventListener("click", async () => {
+    if (installEvt) {
+      installEvt.prompt();
+      const r = await installEvt.userChoice.catch(() => null);
+      installEvt = null;
+      if (r && r.outcome === "accepted") { closeOv("ovAcc"); toast("Uygulama ana ekranına eklendi", null); }
+      return;
+    }
+    $("installHelp").hidden = false;
+  });
+  $("btnOut").addEventListener("click", async () => { closeOv("ovAcc"); await sb.auth.signOut(); });
+
   // ---------- canlı geri sayım ----------
+  let lastDayKey = iso(today());
   setInterval(() => {
     if (!loaded || $("app").hidden) return;
+    if (iso(today()) !== lastDayKey) { lastDayKey = iso(today()); paintToday(); render(); return; }
     let crossed = false;
     document.querySelectorAll("[data-cd]").forEach((el) => {
       const t = cdText(Number(el.dataset.cd));
@@ -416,14 +536,14 @@
     if (crossed) render();
   }, 30000);
 
-  // ---------- nav ----------
+  // ---------- gezinme ----------
   document.querySelectorAll("#app .tab").forEach((t) => t.addEventListener("click", () => {
-    view = t.dataset.v; try { localStorage.setItem("kpss-view", view); } catch (e) {}
+    view = t.dataset.v; dayFilter = null; try { localStorage.setItem("kpss-view", view); } catch (e) {}
     render();
   }));
+  $("dayClear").addEventListener("click", () => { dayFilter = null; render(); });
   $("q").addEventListener("input", (e) => { query = e.target.value; render(); });
   $("btnAdd").addEventListener("click", () => openForm(null));
-  $("btnOut").addEventListener("click", async () => { await sb.auth.signOut(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && user) loadAll(true); });
 
   // ---------- giriş ----------
@@ -476,6 +596,7 @@
     authMsg(error ? trErr(error) : "Şifre sıfırlama bağlantısı " + email + " adresine gönderildi.", !!error);
   });
 
+  let recovering = false;
   $("resetForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const password = $("rPass").value;
@@ -483,13 +604,14 @@
     if (password.length < 6) { m.textContent = "Şifre en az 6 karakter olmalı."; m.className = "msg bad"; m.hidden = false; return; }
     const { error } = await sb.auth.updateUser({ password });
     if (error) { m.textContent = trErr(error); m.className = "msg bad"; m.hidden = false; return; }
+    recovering = false;
     $("resetForm").hidden = true; $("authForm").hidden = false;
     const { data } = await sb.auth.getSession();
     if (data.session) enterApp(data.session);
   });
 
   function showAuth() {
-    user = null; items = []; scores = {}; loaded = false; openRows.clear();
+    user = null; items = []; scores = {}; loaded = false; openRows.clear(); dayFilter = null;
     $("app").hidden = true; $("auth").hidden = false;
   }
   function showRecovery() {
@@ -501,7 +623,7 @@
     if (user && user.id === session.user.id && !$("app").hidden) return;
     user = session.user;
     $("authTabs").hidden = false;
-    $("who").textContent = user.email || "";
+    $("who").textContent = user.email ? "Giriş yapılan hesap: " + user.email : "";
     $("auth").hidden = true; $("app").hidden = false;
     loadAll(false);
   }
@@ -513,12 +635,9 @@
       : "Giriş sistemi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.", true);
     return;
   }
-  let recovering = false;
   sb.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") { recovering = true; showRecovery(); return; }
     if (recovering && event !== "SIGNED_OUT") return;
-    // Supabase çağrılarını bu geri çağırmanın dışında yap
     setTimeout(() => { if (session) enterApp(session); else showAuth(); }, 0);
   });
-  $("resetForm").addEventListener("submit", () => { recovering = false; }, true);
 })();

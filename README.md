@@ -45,8 +45,10 @@ senin sitene dönmesini sağlar.
 | Dosya | Ne işe yarar |
 |---|---|
 | `index.html` | Sayfa yapısı (giriş ekranı + uygulama) |
-| `style.css` | Tasarım (açık/koyu tema, telefon ve bilgisayar) |
-| `app.js` | Giriş, ilan ekleme/düzenleme, gruplama, hatırlatmalar |
+| `style.css` | Tasarım: duvar takvimi (açık/koyu tema, telefon ve bilgisayar) |
+| `app.js` | Giriş, ilan ekleme/düzenleme, takvim, geri sayımlar |
+| `parse.js` | Yapıştırılan ilan metninden tarih, puan türü vb. çıkarır |
+| `manifest.webmanifest`, `icons/` | Telefona uygulama olarak ekleme |
 | `config.js` | Supabase adresi ve anahtarı |
 | `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
 
