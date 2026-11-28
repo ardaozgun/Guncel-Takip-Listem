@@ -58,6 +58,9 @@ Sitedeki **Claude Verileri** sekmesi `claude-verileri.json` dosyasını okur; gi
 aynı ilanları görür ve beğendiğini **Defterime ekle** ile kendi listesine alır. Yeni ilan eklemek için
 bu dosyaya `ilanlar` listesine bir kayıt eklenir ve GitHub'a gönderilir; Vercel siteyi kendiliğinden günceller.
 
+**Kural:** Bu sayfaya yalnızca ortaöğretim (lise) mezunlarına ait bilgiler yazılır (ör. P94). İlan metnindeki
+ön lisans ve lisans şartları, puan türleri (P93, P3 vb.) ve açıklamaları eklenmez.
+
 ## Yerelde denemek
 ```bash
 python3 -m http.server 8000
