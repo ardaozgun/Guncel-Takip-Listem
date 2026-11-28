@@ -52,7 +52,9 @@ senin sitene dönmesini sağlar.
 | `claude-verileri.json` | "Claude Verileri" sayfasındaki, herkesin gördüğü ilan özetleri |
 | `katiplik.js` | Kâtiplik sayfası: 10 parmak dersleri (Q/F), sınav provası (3 dk / 90 kelime), analiz |
 | `katiplik-metinleri.json` | Sınav provası için hazır adliye metinleri (Claude yazdı, bilgiler hayalî) |
-| `config.js` | Supabase adresi ve anahtarı |
+| `config.js` | Supabase adresi, anahtarı ve Telegram bot adı |
+| `api/` | Sunucu tarafı (Vercel): Telegram botu ve her sabahki hatırlatma kontrolü |
+| `supabase/telegram.sql` | Telegram bağlantı ve bildirim tabloları |
 | `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
 
 ## Claude Verileri sayfası
@@ -69,6 +71,24 @@ Zabıt kâtipliği uygulamalı sınavına hazırlık: 3 dakikada en az 90 kelime
 - **Sınav Provası:** Hazır metinler ya da üyenin eklediği resmi metinlerle 1/3/5 dakikalık prova; kelime kelime değerlendirme.
 - **Analizim:** Prova grafiği, en çok karıştırılan harfler, sık yanlış kelimeler ve öneriler.
 Sonuçlar her üyenin kendi hesabında (`puanlar` satırındaki `katiplik` alanı) saklanır.
+
+## Telegram hatırlatmaları
+Başvurmadığın ilanlar için başvurunun **açıldığı gün**, son güne **3 gün kala** ve **son gün** Telegram'dan
+mesaj gelir (her sabah 09.00–10.00 arası). Bot komutları: `/durum`, `/iptal`.
+
+Kurulum (bir kez):
+1. Supabase SQL Editor'da `supabase/telegram.sql` dosyasını çalıştır.
+2. Telegram'da **@BotFather** → `/newbot` → bot adı ve `...bot` ile biten kullanıcı adı → verdiği **token**'ı kopyala.
+3. Supabase → Project Settings → API Keys → **Secret keys → New secret key** (ör. `telegram`) → kopyala.
+4. Vercel → proje → Settings → **Environment Variables**:
+   `TELEGRAM_BOT_TOKEN`, `SUPABASE_SECRET_KEY`, `TELEGRAM_WEBHOOK_SECRET` ve `CRON_SECRET`
+   (son ikisi: kendi uydurduğun, en az 20 karakterlik harf/rakam/`-`/`_` dizileri), `SITE_URL` (ör. `https://...vercel.app`).
+   Sonra Deployments → son yayın → **Redeploy**.
+5. Tarayıcıda bir kez aç: `https://SITEN/api/telegram-kurulum?anahtar=TELEGRAM_WEBHOOK_SECRET` → "Tamam ✓ Bot hazır".
+6. `config.js` içindeki `telegramBot` alanına botun kullanıcı adını yaz (ör. `KpssIlanDefteriBot`).
+7. Sitede **Hesabım → Telegram'ı bağla**.
+
+Gizli anahtarlar (token, secret key) yalnızca Vercel'e girilir; koda ve sohbetlere yazılmaz.
 
 ## Yerelde denemek
 ```bash

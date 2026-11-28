@@ -740,7 +740,48 @@
     $("installHelp").hidden = true;
     $("btnInstall").hidden = standalone();
     openOv("ovAcc");
+    renderTelegram();
   });
+
+  // ---------- Telegram bağlantısı ----------
+  const tgBot = (cfg.telegramBot || "").replace(/^@/, "").trim();
+  let tgPending = null; // bağlanmak için oluşturulan son kod
+  async function renderTelegram() {
+    const box = $("tgBox");
+    if (!tgBot || !/^[A-Za-z0-9_]{5,32}$/.test(tgBot)) { box.hidden = true; return; }
+    box.hidden = false;
+    const durum = $("tgDurum"), act = $("tgAct");
+    const { data, error } = await sb.from("telegram").select("chat_id, ad, bagli_tarih").maybeSingle();
+    if (error) { durum.textContent = "Telegram bilgisi alınamadı: " + error.message; act.replaceChildren(); return; }
+    if (data && data.chat_id) {
+      tgPending = null;
+      durum.replaceChildren(h("b", null, "Bağlı ✓ "), (data.ad ? data.ad + " · " : "") + "başvurunun açıldığı gün, son güne 3 gün kala ve son gün mesaj gelir.");
+      act.replaceChildren(h("button", { class: "btn ghost sm", type: "button", onclick: unlinkTelegram }, "Bağlantıyı kaldır"));
+    } else if (tgPending) {
+      durum.replaceChildren("Telegram'da açılan sohbette ", h("b", null, "BAŞLAT"), "'a bas, sonra buraya dönüp durumu yenile.");
+      act.replaceChildren(
+        h("a", { class: "btn solid sm", href: `https://t.me/${tgBot}?start=${tgPending}`, target: "_blank", rel: "noopener" }, "Telegram'da aç ↗"),
+        h("button", { class: "btn sm", type: "button", onclick: renderTelegram }, "Durumu yenile"));
+    } else {
+      durum.textContent = "Bağlarsan, başvurmadığın ilanlar için başvurunun açıldığı gün, son güne 3 gün kala ve son gün Telegram'dan mesaj alırsın.";
+      act.replaceChildren(h("button", { class: "btn solid sm", type: "button", onclick: linkTelegram }, "Telegram'ı bağla"));
+    }
+  }
+  async function linkTelegram() {
+    const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const rnd = new Uint8Array(24); crypto.getRandomValues(rnd);
+    const kod = [...rnd].map((b) => abc[b % abc.length]).join("");
+    const { error } = await sb.from("telegram").upsert({ user_id: user.id, kod }, { onConflict: "user_id" });
+    if (error) { $("tgDurum").textContent = "Bağlantı kodu oluşturulamadı: " + error.message; return; }
+    tgPending = kod;
+    renderTelegram();
+  }
+  async function unlinkTelegram() {
+    const { error } = await sb.from("telegram").delete().eq("user_id", user.id);
+    if (error) { $("tgDurum").textContent = "Kaldırılamadı: " + error.message; return; }
+    tgPending = null; toast("Telegram bağlantısı kaldırıldı", null); renderTelegram();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tgPending && !$("ovAcc").hidden) renderTelegram(); });
   $("btnInstall").addEventListener("click", async () => {
     if (installEvt) {
       installEvt.prompt();

@@ -1,0 +1,46 @@
+// Sunucu tarafı ortak yardımcılar (Vercel; "_" ile başlayan dosyalar adres olmaz).
+// Gerekli ortam değişkenleri (Vercel > Settings > Environment Variables):
+//   TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, SUPABASE_SECRET_KEY, CRON_SECRET
+//   isteğe bağlı: SUPABASE_URL, SITE_URL
+"use strict";
+
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://fjnhwiqnbjrwzucalucr.supabase.co";
+
+// Supabase REST çağrısı, gizli anahtarla (RLS'yi aşar; yalnızca sunucuda kullanılır)
+async function sb(path, { method = "GET", body, prefer } = {}) {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("SUPABASE_SECRET_KEY tanımlı değil");
+  const headers = { apikey: key, "Content-Type": "application/json" };
+  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`; // eski service_role anahtarı
+  if (prefer) headers.Prefer = prefer;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+async function tg(method, body) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN tanımlı değil");
+  const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(`Telegram ${method}: ${j.description}`);
+  return j;
+}
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// İstanbul saatine göre bugünden itibaren gün ofsetli tarih (YYYY-AA-GG)
+function istDate(offsetDays = 0) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(new Date(Date.now() + offsetDays * 864e5));
+}
+const fLong = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" });
+const trDate = (iso) => (iso ? fLong.format(new Date(iso + "T00:00:00Z")) : "");
+const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+
+const siteUrl = (req) => (process.env.SITE_URL || (req && req.headers && req.headers.host ? `https://${req.headers.host}` : "")).replace(/\/$/, "");
+
+module.exports = { sb, tg, esc, istDate, trDate, daysBetween, siteUrl };

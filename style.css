@@ -473,3 +473,8 @@ a.ext { color: var(--ink); font-weight: 500; font-size: 15px; text-underline-off
 .kt-chart .dot.last { fill: var(--ink); }
 .kt-chart .hit { fill: transparent; cursor: pointer; outline: none; }
 .kt-tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); background: var(--ink); color: var(--paper); font-size: 13px; padding: 5px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+
+.tg { border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--paper-2); }
+.tg h3 { margin: 0; font-family: var(--f-cond); font-size: 18px; font-weight: 600; }
+.tg .hint { margin: 0; }
+.tg-act { display: flex; gap: 8px; flex-wrap: wrap; }
