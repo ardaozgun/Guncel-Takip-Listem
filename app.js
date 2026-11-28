@@ -19,6 +19,7 @@
   let cvData = null, cvLoading = false;
   let hiddenCv = new Set(), showHidden = false;
   let isAdmin = false; // Supabase'deki yoneticiler tablosuna göre
+  let okunan = new Set(); // kapatılan yönetici mesajları
   // Kâtiplik çalışması: klavye türü, ders sonuçları, sınav provaları, eklenen metinler
   const emptyKatip = () => ({ klavye: null, dersler: {}, dersGecmis: [], sonuclar: [], metinler: [] });
   let katip = emptyKatip();
@@ -506,7 +507,7 @@
     // listeler sınırsız büyümesin
     katip.dersGecmis = katip.dersGecmis.slice(-150);
     katip.sonuclar = katip.sonuclar.slice(-200);
-    const { error } = await sb.from("puanlar").upsert({ user_id: user.id, data: { ...scores, gizliIlanlar: [...hiddenCv], katiplik: katip }, updated_at: new Date().toISOString() });
+    const { error } = await sb.from("puanlar").upsert({ user_id: user.id, data: { ...scores, gizliIlanlar: [...hiddenCv], katiplik: katip, okunanMesajlar: [...okunan].slice(-200) }, updated_at: new Date().toISOString() });
     if (error) throw error;
   }
   async function setHidden(x, hide) {
@@ -523,6 +524,23 @@
       renderClaude();
       showState("Kaydedilemedi: " + (e?.message || "bağlantını kontrol et."));
     }
+  }
+
+  // ---------- yöneticiden gelen mesajlar ----------
+  async function loadMesajlar() {
+    const { data, error } = await sb.from("mesajlar").select("id, metin, created_at, alici").order("created_at", { ascending: false }).limit(20);
+    const box = $("mesajKutusu");
+    if (error || !Array.isArray(data)) { box.hidden = true; return; } // tablo yoksa sessiz geç
+    const yeni = data.filter((m) => !okunan.has(m.id));
+    box.hidden = !yeni.length;
+    box.replaceChildren(...yeni.map((m) => h("div", { class: "mesaj", role: "status" },
+      h("div", { class: "mesaj-t" },
+        h("small", null, "Yöneticiden mesaj · " + new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(m.created_at))),
+        h("p", null, m.metin)),
+      h("button", { class: "btn sm", type: "button", onclick: async () => {
+        okunan.add(m.id); loadMesajlar();
+        try { await saveUserData(); } catch (e) { /* bir sonraki kayıtta yazılır */ }
+      } }, "Tamam"))));
   }
 
   // ---------- sayfa geçişi ----------
@@ -568,10 +586,12 @@
     const ayar = (b.data && b.data.data) || {};
     hiddenCv = new Set(Array.isArray(ayar.gizliIlanlar) ? ayar.gizliIlanlar.filter((v) => typeof v === "string") : []);
     katip = normKatip(ayar.katiplik);
-    scores = { ...ayar }; delete scores.gizliIlanlar; delete scores.katiplik;
+    okunan = new Set(Array.isArray(ayar.okunanMesajlar) ? ayar.okunanMesajlar.filter((v) => typeof v === "string") : []);
+    scores = { ...ayar }; delete scores.gizliIlanlar; delete scores.katiplik; delete scores.okunanMesajlar;
     loaded = true;
     render();
     if (!$("pgKatip").hidden && window.Katiplik) window.Katiplik.show();
+    loadMesajlar();
   }
   async function patchItem(id, patch) {
     const { data, error } = await sb.from("ilanlar").update(toRow(patch)).eq("id", id).select().single();
@@ -839,6 +859,7 @@
     [/rate limit|too many/i, "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene."],
     [/invalid.*email|unable to validate email/i, "Geçerli bir e-posta adresi yaz."],
     [/failed to fetch|network/i, "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et."],
+    [/banned/i, "Bu hesap site yöneticisi tarafından engellendi."],
   ];
   const trErr = (e) => { const m = String(e?.message || e || ""); const hit = TR_ERR.find(([re]) => re.test(m)); return hit ? hit[1] : (m || "Bir şeyler ters gitti, tekrar dene."); };
 

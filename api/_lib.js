@@ -19,6 +19,19 @@ async function sb(path, { method = "GET", body, prefer } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Supabase Auth yönetici API'si (ban vb.) ve giriş yapan kişinin doğrulanması
+async function authApi(path, { method = "GET", body, bearer } = {}) {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("SUPABASE_SECRET_KEY tanımlı değil");
+  const headers = { apikey: key, "Content-Type": "application/json" };
+  if (bearer) headers.Authorization = `Bearer ${bearer}`;
+  else if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  if (!r.ok) { const e = new Error(`Auth ${r.status}: ${text.slice(0, 200)}`); e.status = r.status; throw e; }
+  return text ? JSON.parse(text) : null;
+}
+
 async function tg(method, body) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) throw new Error("TELEGRAM_BOT_TOKEN tanımlı değil");
@@ -46,4 +59,4 @@ const siteUrl = (req) => (process.env.SITE_URL || (req && req.headers && req.hea
 // Telegram içinde siteyi açan "mini uygulama" düğmesi (ilan ekleme formu)
 const formButton = (site, text = "📝 Formla ilan ekle") => (site ? { inline_keyboard: [[{ text, web_app: { url: `${site}/?tg=1#ekle` } }]] } : undefined);
 
-module.exports = { sb, tg, esc, istDate, trDate, daysBetween, siteUrl, formButton };
+module.exports = { sb, tg, authApi, esc, istDate, trDate, daysBetween, siteUrl, formButton };

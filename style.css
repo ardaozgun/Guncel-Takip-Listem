@@ -503,3 +503,20 @@ a.ext { color: var(--ink); font-weight: 500; font-size: 15px; text-underline-off
 .yn-ilanlar .s-basvurdum, .yn-ilanlar .s-sinav { color: var(--blue); }
 .yn-ilanlar .s-kazandim { color: var(--green); font-weight: 600; }
 @media (max-width: 620px) { .yn-ilanlar li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* yönetici mesajları ve yönetim eylemleri */
+.mesajlar { display: flex; flex-direction: column; gap: 10px; }
+.mesaj { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; background: var(--blue-soft); border: 1px solid var(--blue); border-radius: 8px; padding: 12px 14px; }
+.mesaj-t { min-width: 0; }
+.mesaj-t small { color: var(--ink-2); font-size: 13px; }
+.mesaj-t p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yn-ban { margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--paper); background: var(--red); border-radius: 4px; padding: 1px 6px; }
+.yn-row td code { font-size: 13px; }
+.yn-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 620px; padding: 6px 0 12px; border-bottom: 1px dashed var(--rule); margin-bottom: 10px; }
+.yn-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 6px 0 10px; }
+.yn-form textarea { width: 100%; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 8px 10px; font-size: 15px; resize: vertical; }
+.yn-form .lbl { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.yn-form .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.yn-ban-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--rule); }
+.yn-ban-box .fine { flex: 1 1 260px; }
+.yn-detail td > * { max-width: min(620px, calc(100vw - 76px)); }
