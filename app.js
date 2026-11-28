@@ -812,9 +812,11 @@
 
   function showAuth() {
     user = null; items = []; scores = {}; loaded = false; openRows.clear(); dayFilter = null; hiddenCv = new Set(); showHidden = false;
+    document.documentElement.classList.remove("has-session");
     $("app").hidden = true; $("auth").hidden = false;
   }
   function showRecovery() {
+    document.documentElement.classList.remove("has-session");
     $("app").hidden = true; $("auth").hidden = false;
     $("authForm").hidden = true; $("authTabs").hidden = true; $("resetForm").hidden = false;
     setTimeout(() => $("rPass").focus(), 30);
@@ -831,6 +833,7 @@
   }
 
   if (!sb) {
+    document.documentElement.classList.remove("has-session");
     $("auth").hidden = false;
     $("authSubmit").disabled = true; $("forgot").hidden = true;
     authMsg(window.supabase ? "Site henüz ayarlanmamış: config.js dosyasına Supabase adresini ve anahtarını yaz (README'ye bak)."

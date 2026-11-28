@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KPSS İlan Defteri</title>
-<meta name="description" content="KPSS ilanlarının başvuru tarihlerini ve başvurularını takip et.">
+<title>KPSS İlan Defteri – KPSS ilan ve başvuru takibi</title>
+<meta name="description" content="KPSS ilanlarını tek yerde takip et: başvuru başlangıç ve son başvuru tarihleri, canlı geri sayım, P94 taban puan kontrolü, başvurduğun ve kaçırdığın ilanlar. Ücretsiz.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KPSS İlan Defteri">
+<meta property="og:title" content="KPSS İlan Defteri – KPSS ilan ve başvuru takibi">
+<meta property="og:description" content="KPSS ilanlarının başvuru tarihlerini kaçırma: geri sayım, taban puan kontrolü ve başvuru adımları tek sayfada.">
+<meta property="og:locale" content="tr_TR">
+<meta name="twitter:card" content="summary">
+<script>
+  // Daha önce giriş yapılmışsa giriş ekranını ilk anda gösterme (sayfa yüklenince app.js karar verir)
+  try { if (localStorage.getItem("sb-fjnhwiqnbjrwzucalucr-auth-token")) document.documentElement.classList.add("has-session"); } catch (e) {}
+</script>
 <meta name="theme-color" content="#e7eae6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121413" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,9 +32,10 @@
 <body>
 
 <!-- ============ GİRİŞ ============ -->
-<main class="auth" id="auth" hidden>
+<main class="auth" id="auth">
   <div class="auth-inner">
     <section class="pitch">
+      <p class="pitch-brand">KPSS İlan Defteri</p>
       <div class="pitch-top">
         <div class="leaf big red" aria-hidden="true"><span class="lm" id="pM"></span><span class="ld" id="pD"></span><span class="lw" id="pW"></span></div>
         <h1>Son başvuru günü <em>bugün</em> değil, hatırla.</h1>
@@ -184,9 +195,11 @@
   </div>
 </div>
 
+<noscript><p style="text-align:center;padding:16px">KPSS İlan Defteri'ni kullanmak için tarayıcında JavaScript'i aç.</p></noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="parse.js"></script>
 <script src="app.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

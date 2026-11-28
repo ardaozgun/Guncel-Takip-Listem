@@ -348,3 +348,7 @@ a.ext { color: var(--ink); font-weight: 500; font-size: 15px; text-underline-off
 .cv-hidden li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--paper); border: 1px dashed var(--rule); border-radius: 8px; padding: 10px 14px; font-size: 15px; color: var(--ink-2); }
 .cv-hidden li b { color: var(--ink); font-weight: 600; }
 @media (max-width: 760px) { .cv-act { justify-content: flex-start; } .cv-act .cd { margin-right: auto; } }
+
+/* giriş yapmış kullanıcıda giriş ekranı ilk anda görünmesin */
+.has-session #auth { display: none; }
+.pitch-brand { margin: 0; font-family: var(--f-cond); font-size: 20px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); }
