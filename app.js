@@ -18,6 +18,7 @@
   let user = null, items = [], scores = {}, loaded = false, query = "", editingId = null, dayFilter = null;
   let cvData = null, cvLoading = false;
   let hiddenCv = new Set(), showHidden = false;
+  let isAdmin = false; // Supabase'deki yoneticiler tablosuna göre
   // Kâtiplik çalışması: klavye türü, ders sonuçları, sınav provaları, eklenen metinler
   const emptyKatip = () => ({ klavye: null, dersler: {}, dersGecmis: [], sonuclar: [], metinler: [] });
   let katip = emptyKatip();
@@ -530,10 +531,12 @@
       history.replaceState(null, "", location.pathname + location.search + "#defterim");
       setTimeout(() => openForm(null), 0);
     }
-    const pg = location.hash === "#claude-verileri" ? "claude" : location.hash === "#katiplik" ? "katip" : "defter";
+    const pg = location.hash === "#claude-verileri" ? "claude" : location.hash === "#katiplik" ? "katip" : location.hash === "#yonetim" && isAdmin ? "yonetim" : "defter";
     $("pgDefter").hidden = pg !== "defter";
     $("pgClaude").hidden = pg !== "claude";
     $("pgKatip").hidden = pg !== "katip";
+    $("pgYonetim").hidden = pg !== "yonetim";
+    if (window.Yonetim) { if (pg === "yonetim") window.Yonetim.show(); else window.Yonetim.hide(); }
     if (window.Katiplik) { if (pg === "katip") window.Katiplik.show(); else window.Katiplik.hide(); }
     document.querySelectorAll(".pages a").forEach((a) => { if (a.dataset.page === pg) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (pg === "claude") { if (!cvData) loadCv(); renderClaude(); }
@@ -546,6 +549,8 @@
     h, toast, showState,
     getKatip: () => katip,
     saveKatip: () => saveUserData(),
+    sb,
+    userId: () => (user ? user.id : null),
   };
 
   // ---------- veri ----------
@@ -890,6 +895,7 @@
   function showAuth() {
     user = null; items = []; scores = {}; loaded = false; openRows.clear(); dayFilter = null; hiddenCv = new Set(); showHidden = false;
     katip = emptyKatip(); if (window.Katiplik) window.Katiplik.reset();
+    isAdmin = false; $("navYonetim").hidden = true; if (window.Yonetim) window.Yonetim.reset();
     document.documentElement.classList.remove("has-session");
     $("app").hidden = true; $("auth").hidden = false;
   }
@@ -908,6 +914,12 @@
     route();
     loadAll(false);
     loadCv();
+    // Yönetici mi? (yonetici.sql çalıştırılmadıysa sessizce geçer)
+    sb.rpc("yonetici_mi").then(({ data }) => {
+      isAdmin = data === true;
+      $("navYonetim").hidden = !isAdmin;
+      if (location.hash === "#yonetim") route();
+    }, () => {});
   }
 
   if (!sb) {

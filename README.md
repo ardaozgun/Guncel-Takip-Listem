@@ -55,6 +55,7 @@ senin sitene dönmesini sağlar.
 | `config.js` | Supabase adresi, anahtarı ve Telegram bot adı |
 | `api/` | Sunucu tarafı (Vercel): Telegram botu ve her sabahki hatırlatma kontrolü |
 | `supabase/telegram.sql` | Telegram bağlantı ve bildirim tabloları |
+| `yonetim.js`, `supabase/yonetici.sql` | Yalnızca yöneticinin gördüğü Yönetim sayfası (üyeler ve verileri) |
 | `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
 
 ## Claude Verileri sayfası
@@ -94,6 +95,12 @@ Kurulum (bir kez):
 7. Sitede **Hesabım → Telegram'ı bağla**.
 
 Gizli anahtarlar (token, secret key) yalnızca Vercel'e girilir; koda ve sohbetlere yazılmaz.
+
+## Yönetim sayfası
+`supabase/yonetici.sql` çalıştırıldıktan ve yönetici hesabı `yoneticiler` tablosuna eklendikten sonra
+o hesapta **Yönetim** sekmesi görünür: üyeler, kayıt/son giriş, ilan sayıları, Telegram, puanlar, kâtiplik.
+Veriler yalnızca yöneticinin çağırabildiği `yonetici_ozet` / `yonetici_ilanlar` fonksiyonlarından gelir;
+diğer üyelerin RLS kuralları değişmez.
 
 ## Yerelde denemek
 ```bash
