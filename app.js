@@ -17,6 +17,7 @@
 
   let user = null, items = [], scores = {}, loaded = false, query = "", editingId = null, dayFilter = null;
   let cvData = null, cvLoading = false;
+  let hiddenCv = new Set(), showHidden = false; // üyenin Claude Verileri'nden kaldırdığı ilanlar
   const openRows = new Set();
   let view = "yapilacak";
   try { view = localStorage.getItem("kpss-view") || "yapilacak"; } catch (e) {}
@@ -67,12 +68,19 @@
   }
   const monAbbr = (d) => fMon.format(d).replace(".", "");
 
-  function leaf(date, tone, extra) {
+  function leaf(date, tone, extra, label) {
     return h("div", { class: "leaf" + (tone ? " " + tone : "") + (extra ? " " + extra : ""), "aria-hidden": "true" },
       h("span", { class: "lm" }, date ? monAbbr(date) : "—"),
       h("span", { class: "ld" }, date ? date.getDate() : "?"),
-      h("span", { class: "lw" }, date ? fWd.format(date).replace(".", "") : ""));
+      h("span", { class: "lw" }, label || (date ? fWd.format(date).replace(".", "") : "")));
   }
+  // Solda her zaman başvuru başlangıcı; başlangıç girilmemişse son gün
+  function leafDate(x) {
+    const b = parse(x.baslangic), s = parse(x.sonBasvuru);
+    return b ? { date: b, label: "başlangıç" } : { date: s, label: s ? "son gün" : "" };
+  }
+  const dateTitle = (x) => [parse(x.baslangic) ? "Başvuru başlangıcı: " + fDate.format(parse(x.baslangic)) : null,
+    parse(x.sonBasvuru) ? "Son başvuru: " + fDate.format(parse(x.sonBasvuru)) : null].filter(Boolean).join(" · ");
 
   // DB satırı <-> uygulama nesnesi
   const MAP = { sonBasvuru: "son_basvuru", puanTuru: "puan_turu", minPuan: "min_puan", basvuruTarihi: "basvuru_tarihi", not: "notlar",
@@ -270,7 +278,7 @@
     const st = steps(it);
     const done = st.filter((x) => x.ok).length;
     const waiting = s === "takipte" && notYetOpen(it);
-    const shown = waiting ? parse(it.baslangic) : parse(it.sonBasvuru);
+    const ld = leafDate(it);
 
     const meta = [];
     if (it.puanTuru) meta.push(it.puanTuru + (num(it.minPuan) != null ? " · taban " + fN(num(it.minPuan)) : ""));
@@ -299,9 +307,9 @@
 
     const toggle = () => { openRows.has(it.id) ? openRows.delete(it.id) : openRows.add(it.id); render(); };
     const r = h("div", { class: "row", role: "button", tabindex: "0", "aria-expanded": String(open), onclick: toggle,
-      title: shown ? (waiting ? "Başvuru açılışı: " : "Son başvuru: ") + fDate.format(shown) : null,
+      title: dateTitle(it) || null,
       onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } },
-      leaf(shown, tone, dim ? "dim" : ""),
+      leaf(ld.date, tone, dim ? "dim" : "", ld.label),
       h("div", { class: "main" },
         h("div", { class: "title" }, it.kadro || "Kadro belirtilmedi"),
         h("div", { class: "org" }, [it.kurum, it.sehir].filter(Boolean).join(" · ") || "Kurum belirtilmedi"),
@@ -357,25 +365,38 @@
 
   function renderClaude() {
     const box = $("cvList");
-    const all = cvData ? cvData.ilanlar : [];
+    const everything = cvData ? cvData.ilanlar : [];
+    const all = everything.filter((x) => !hiddenCv.has(x.id || x.ilanNo));
+    const gizli = everything.filter((x) => hiddenCv.has(x.id || x.ilanNo));
     const openN = all.filter((x) => isOpen({ sonBasvuru: x.sonBasvuru })).length;
     $("cCv").textContent = openN || "";
     if ($("pgClaude").hidden) return;
     if (!cvData) { box.replaceChildren(h("p", { class: "state" }, "İlanlar yükleniyor…")); return; }
     if (cvData.hata) { box.replaceChildren(h("div", { class: "empty" }, h("strong", null, "İlanlar yüklenemedi"), h("span", null, "Bağlantını kontrol edip sayfayı yenile."))); return; }
-    if (!all.length) { box.replaceChildren(h("div", { class: "empty" }, h("strong", null, "Henüz ilan yok"), h("span", null, "Yeni ilanlar eklendikçe burada görünecek."))); return; }
     const sorted = all.slice().sort((a, b) => {
       const oa = isOpen({ sonBasvuru: a.sonBasvuru }), ob = isOpen({ sonBasvuru: b.sonBasvuru });
       return oa !== ob ? (oa ? -1 : 1) : byDeadline(a, b);
     });
-    box.replaceChildren(...sorted.map(cvCard));
+    const kids = sorted.map(cvCard);
+    if (!all.length) kids.push(h("div", { class: "empty" },
+      h("strong", null, gizli.length ? "Bütün ilanları listenden kaldırdın" : "Henüz ilan yok"),
+      h("span", null, gizli.length ? "Kaldırdıklarını aşağıdan geri getirebilirsin." : "Yeni ilanlar eklendikçe burada görünecek.")));
+    if (gizli.length) {
+      kids.push(h("div", { class: "cv-hidden" },
+        h("button", { class: "linkbtn", type: "button", "aria-expanded": String(showHidden), onclick: () => { showHidden = !showHidden; renderClaude(); } },
+          `Kaldırdığın ilanlar (${gizli.length}) · ${showHidden ? "gizle" : "göster"}`),
+        showHidden ? h("ul", null, gizli.map((x) => h("li", null,
+          h("span", null, h("b", null, x.kadro || "İlan"), " · ", x.kurum || ""),
+          h("button", { class: "btn sm", type: "button", onclick: () => setHidden(x, false) }, "Geri getir")))) : null));
+    }
+    box.replaceChildren(...kids);
   }
 
   function cvCard(x) {
     const pseudo = { sonBasvuru: x.sonBasvuru, baslangic: x.baslangic };
     const open = isOpen(pseudo), waiting = notYetOpen(pseudo);
     const d = daysLeft(x.sonBasvuru);
-    const shown = waiting ? parse(x.baslangic) : parse(x.sonBasvuru);
+    const ld = leafDate(x);
     const tone = !open ? "" : waiting ? "blue" : d != null && d <= 3 ? "red" : "";
     const puanlar = Array.isArray(x.puanlar) ? x.puanlar.filter((p) => p && p.tur) : [];
 
@@ -386,7 +407,8 @@
     const added = inDefter(x);
     const act = h("div", { class: "cv-act" }, cd,
       added ? h("span", { class: "added" }, "✓ Defterinde")
-        : open ? h("button", { class: "btn solid sm", type: "button", onclick: (e) => addToDefter(x, e.currentTarget) }, "Defterime ekle") : null);
+        : open ? h("button", { class: "btn solid sm", type: "button", onclick: (e) => addToDefter(x, e.currentTarget) }, "Defterime ekle") : null,
+      h("button", { class: "btn ghost sm", type: "button", title: "Şartları sağlamıyorsan bu ilanı yalnızca kendi listenden kaldır", onclick: () => setHidden(x, true) }, "Listemden kaldır"));
 
     // Puan bilgisi + üyenin kendi puanı
     const puanDd = h("dd", null, puanlar.map((p) => `${p.tur} ≥ ${fN(num(p.min) ?? 0)}`).join(" · ") || "—",
@@ -414,7 +436,7 @@
 
     return h("article", { class: "cv" + (open ? "" : " past") },
       h("div", { class: "cv-top" },
-        leaf(shown, tone, open ? "" : "dim"),
+        h("div", { title: dateTitle(x) || null }, leaf(ld.date, tone, open ? "" : "dim", ld.label)),
         h("div", { style: "min-width:0" },
           h("div", { class: "org" }, [x.kurum, x.birim].filter(Boolean).join(" · ")),
           h("h3", null, x.kadro || "Kadro belirtilmedi"),
@@ -461,6 +483,27 @@
     }
   }
 
+  // Puanlar ve kaldırılan ilanlar aynı satırda (puanlar tablosu) saklanır
+  async function saveUserData() {
+    const { error } = await sb.from("puanlar").upsert({ user_id: user.id, data: { ...scores, gizliIlanlar: [...hiddenCv] }, updated_at: new Date().toISOString() });
+    if (error) throw error;
+  }
+  async function setHidden(x, hide) {
+    const id = x.id || x.ilanNo;
+    if (!id) return;
+    hide ? hiddenCv.add(id) : hiddenCv.delete(id);
+    renderClaude();
+    try {
+      await saveUserData();
+      if (hide) toast(`“${x.kisa || x.kadro}” listenden kaldırıldı`, () => setHidden(x, false));
+      else toast(`“${x.kisa || x.kadro}” listene geri geldi`, null);
+    } catch (e) {
+      hide ? hiddenCv.delete(id) : hiddenCv.add(id);
+      renderClaude();
+      showState("Kaydedilemedi: " + (e?.message || "bağlantını kontrol et."));
+    }
+  }
+
   // ---------- sayfa geçişi ----------
   function route() {
     const pg = location.hash === "#claude-verileri" ? "claude" : "defter";
@@ -483,7 +526,9 @@
     ]);
     if (a.error) { showState("İlanlar yüklenemedi: " + a.error.message); return; }
     items = (a.data || []).map(fromRow);
-    scores = (b.data && b.data.data) || {};
+    const ayar = (b.data && b.data.data) || {};
+    hiddenCv = new Set(Array.isArray(ayar.gizliIlanlar) ? ayar.gizliIlanlar.filter((v) => typeof v === "string") : []);
+    scores = { ...ayar }; delete scores.gizliIlanlar;
     loaded = true;
     render();
   }
@@ -650,9 +695,11 @@
     e.preventDefault();
     const data = {};
     SCORE_TURLER.forEach((t) => { const n = num($("sc-" + t).value); if (n != null) data[t] = n; });
-    const { error } = await sb.from("puanlar").upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
-    if (error) { showState("Puanlar kaydedilemedi: " + error.message); return; }
-    scores = data; closeOv("ovScores"); render(); toast("Puanların kaydedildi", null);
+    const prev = scores;
+    scores = data;
+    try { await saveUserData(); }
+    catch (err) { scores = prev; showState("Puanlar kaydedilemedi: " + (err?.message || "")); return; }
+    closeOv("ovScores"); render(); toast("Puanların kaydedildi", null);
   });
 
   // ---------- hesap / telefona ekle ----------
@@ -764,7 +811,7 @@
   });
 
   function showAuth() {
-    user = null; items = []; scores = {}; loaded = false; openRows.clear(); dayFilter = null;
+    user = null; items = []; scores = {}; loaded = false; openRows.clear(); dayFilter = null; hiddenCv = new Set(); showHidden = false;
     $("app").hidden = true; $("auth").hidden = false;
   }
   function showRecovery() {
