@@ -74,6 +74,12 @@
     </div>
   </header>
 
+  <nav class="pages" aria-label="Sayfalar">
+    <a href="#defterim" data-page="defter">Defterim</a>
+    <a href="#claude-verileri" data-page="claude">Claude Verileri<span class="c" id="cCv"></span></a>
+  </nav>
+
+  <div class="page" id="pgDefter">
   <section class="overview">
     <div class="today">
       <div class="leaf big" id="tLeaf" aria-hidden="true"><span class="lm" id="tM"></span><span class="ld" id="tD"></span><span class="lw" id="tW"></span></div>
@@ -94,6 +100,15 @@
 
   <div class="daychip" id="dayChip" hidden><span id="dayChipTxt"></span><button class="linkbtn" type="button" id="dayClear">Tüm günleri göster</button></div>
   <div class="groups" id="groups"></div>
+  </div>
+
+  <section class="page" id="pgClaude" hidden aria-labelledby="cvTitle">
+    <header class="cv-intro">
+      <h2 id="cvTitle">Claude Verileri</h2>
+      <p>Claude'un ilan metinlerinden hazırladığı özetler. Siteye üye olan herkes bu sayfayı görür. Beğendiğin ilanı <b>Defterime ekle</b> ile kendi listene al.</p>
+    </header>
+    <div class="cv-list" id="cvList"><p class="state">İlanlar yükleniyor…</p></div>
+  </section>
   <p class="state" id="state"></p>
 </div>
 

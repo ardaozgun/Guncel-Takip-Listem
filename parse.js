@@ -14,7 +14,7 @@
   // Yaygın kamu unvanları. Uzunlar önce gelmese de çakışmada uzun olan kazanır.
   const KADROLAR = ["Zabıt Kâtibi", "Zabıt Katibi", "İnfaz ve Koruma Memuru", "İnfaz Koruma Memuru", "Koruma ve Güvenlik Görevlisi",
     "Veri Hazırlama ve Kontrol İşletmeni", "Büro Personeli", "Destek Personeli", "Mübaşir", "Bilgisayar İşletmeni", "Memur", "Şef",
-    "Sözleşmeli Bilişim Personeli", "Bilişim Personeli", "Sözleşmeli Personel",
+    "Sözleşmeli Bilişim Personeli", "Bilişim Personeli",
     "Gelir Uzman Yardımcısı", "Vergi Müfettiş Yardımcısı", "Sosyal Güvenlik Denetmen Yardımcısı", "Uzman Yardımcısı", "Denetçi Yardımcısı",
     "Müfettiş Yardımcısı", "Kontrolör Yardımcısı", "Hemşire", "Ebe", "Sağlık Teknikeri", "Sağlık Teknisyeni", "Sağlık Memuru", "Tekniker", "Teknisyen",
     "Laborant", "Veteriner Hekim", "Ziraat Mühendisi", "Orman Muhafaza Memuru", "Mühendis", "Mimar", "Avukat", "Psikolog", "Sosyal Çalışmacı",
@@ -29,6 +29,19 @@
   const valid = (y, m, d) => y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
   const trDate = (isoStr) => { const [y, m, d] = isoStr.split("-").map(Number); return `${d} ${AYLAR_AD[m - 1]} ${y}`; };
   const lastIdx = (s, re) => { let m, last = -1; const g = new RegExp(re.source, "g"); while ((m = g.exec(s))) last = m.index; return last; };
+  const SMALL = new Set(["ve", "veya", "ile", "ya", "da", "de"]);
+  const titleTr = (s) => lower(s.trim()).replace(/(^|[\s(\/-])(\p{L})(\p{L}*)/gu, (all, sep, c, rest) => sep + (SMALL.has(c + rest) && sep === " " ? c : c.toLocaleUpperCase("tr")) + rest);
+  // Kariyer Kapısı ilan sonundaki "POZİSYON: ...", "KONTENJAN: 5" gibi satırlar
+  function keyValues(t) {
+    const kv = {};
+    for (const line of t.split("\n")) {
+      const m = line.match(/^\s*([A-Za-zÇĞİÖŞÜçğıöşü /]{3,40}?)\s*:\s*(\S.{0,160})$/u);
+      if (!m) continue;
+      const k = lower(m[1]).replace(/\s+/g, " ").trim();
+      if (!(k in kv)) kv[k] = m[2].trim();
+    }
+    return kv;
+  }
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
   // ---------- tarihler ----------
@@ -158,6 +171,8 @@
         continue;
       }
       if (!cur) continue;
+      // Bölüm başlıksız biterse: tarih/başvuru cümlesi gelince bölümü kapat
+      if (/^başvurular\b|tarihleri\s+arasında|tarihine\s+kadar/.test(sl) || (cur === "belge" && /\d{1,2}[./]\d{1,2}[./]\d{4}/.test(sl))) { cur = null; continue; }
       const item = stripped.replace(/[,;.]+$/, "").trim();
       if (!item) continue;
       const list = out[cur];
@@ -184,7 +199,8 @@
   function facts(t) {
     const L = lower(t);
     const f = {};
-    const y = L.match(/(20\d{2})\s*(?:yılı\s*)?kpss/) || L.match(/kpss\s*[-(]?\s*(20\d{2})/);
+    const y = L.match(/(20\d{2})\s*(?:yılı\s*)?kpss/) || L.match(/kpss\s*[-(]?\s*(20\d{2})/)
+      || L.match(/(20\d{2})\s*yılında\s*(?:gerçekleştirilen|yapılan|yapılmış)\s*kamu\s*personeli\s*seçme/);
     if (y) f.kpssYili = y[1];
     const yas = L.match(/(\d{2})\s*yaşını\s*(?:doldurmamış|bitirmemiş|tamamlamamış|geçmemiş)/);
     if (yas) f.yas = +yas[1];
@@ -192,6 +208,14 @@
     if (eh) f.ehliyet = eh[1].toUpperCase();
     const cn = L.match(/(?:sadece|yalnızca)\s+(erkek|kadın)/);
     if (cn) f.cinsiyet = cn[1];
+    if (/sınav\s*yapılmaksızın|puan\s*üstünlüğü/.test(L)) f.usul = "sınav yok, KPSS puan sırasıyla";
+    else if (/sözlü\s*sınav|mülakat/.test(L)) f.usul = "sözlü sınav / mülakat var";
+    const ist = L.match(/(4\s*\/\s*b|4\s*\/\s*c|4\s*\/\s*d)\b/);
+    if (ist && /sözleşmeli|4\s*\/\s*b/.test(L)) f.istihdam = ist[1].replace(/\s/g, "").toUpperCase() + (/4\/b/.test(ist[1].replace(/\s/g, "")) ? " sözleşmeli" : "");
+    const no = t.match(/\bILN\d{5,}\b/);
+    if (no) f.ilanNo = no[0];
+    const tur = [...new Set((t.match(/\bP\s?(?:3|93|94|10|48|121)\b/g) || []).map((x) => x.replace(/\s/g, "")))];
+    if (tur.length > 1) f.puanTurleri = tur;
     if (/e-?devlet/.test(L)) f.nerede = "e-Devlet";
     else if (/kariyer\s*kapısı/.test(L)) f.nerede = "Kariyer Kapısı";
     else if (/şahsen|elden|posta\s+yoluyla|kargo/.test(L)) f.nerede = "şahsen / posta ile";
@@ -208,16 +232,21 @@
     else if (/kpss\s*\(?b\)?\s*grubu|kpss-?b\b/i.test(t)) r.puanTuru = "KPSS-B";
 
     const tb = L.match(/(?:taban\s+puan[ıi]?|asgari\s+puan|en\s+az|minimum|en\s+düşük)[^0-9\n]{0,40}(\d{2,3}(?:[.,]\d+)?)/)
-      || L.match(/p\s?(?:3|93|94|10|48|121)\s*(?:puan\s*türünden)?\s*(?:en\s+az\s+)?(\d{2}(?:[.,]\d+)?)\s*(?:ve\s+üzeri|puan)/);
+      || L.match(/p\s?(?:3|93|94|10|48|121)\s*(?:puan[ıi]?\s*(?:türünden)?)?\s*(?:en\s+az\s+)?(\d{2}(?:[.,]\d+)?)\s*(?:ve\s+üzeri|puan)/);
     if (tb) { const n = parseFloat(tb[1].replace(",", ".")); if (n >= 40 && n <= 100) r.minPuan = n; }
 
+    const kv = keyValues(t);
     r.kadrolar = findKadrolar(t);
+    const poz = kv["pozisyon"] || kv["unvan"] || kv["kadro unvanı"] || kv["kadro"];
+    if (poz && poz.length <= 90) r.kadrolar = [{ ad: titleTr(poz), sayi: null }];
     if (r.kadrolar.length) r.kadro = r.kadrolar[0].ad;
     const toplam = r.kadrolar.reduce((s, k) => s + (k.sayi || 0), 0);
     const kt = L.match(/toplam\s+(\d{1,5})\s*(?:\([^)]{1,30}\)\s*)?(?:adet|kişi|kadro|personel)/)
       || L.match(/(\d{1,5})\s*(?:\([^)]{1,30}\)\s*)?(?:adet|kişi|kişilik)\b/) || L.match(/kontenjan[ıi]?\s*[:\-]?\s*(\d{1,5})/);
     if (kt) { const n = parseInt(kt[1], 10); if (n > 0 && n < 100000) r.kontenjan = n; }
     if (r.kadrolar.length === 1 && r.kadrolar[0].sayi) r.kontenjan = r.kadrolar[0].sayi;
+    const kvK = parseInt(kv["kontenjan"] || kv["kontenjan sayısı"] || kv["alınacak personel sayısı"] || "", 10);
+    if (kvK > 0) { r.kontenjan = kvK; if (r.kadrolar.length === 1) r.kadrolar[0].sayi = kvK; }
     else if (r.kadrolar.length > 1 && toplam && !/toplam/.test(L)) r.kontenjan = toplam;
 
     const kr1 = t.match(new RegExp(`((?:T\\.[ \\t]*C\\.[ \\t]*)?(?:[A-ZÇĞİÖŞÜ][\\wçğıöşüÇĞİÖŞÜâÂ.'-]*[ \\t]+){0,6}${KURUM_SON})`, "u"));
@@ -229,9 +258,13 @@
       if (k.length <= 90) r.kurum = k;
     }
 
-    if (/ön\s*lisans|önlisans/.test(L)) r.egitim = "Ön lisans";
-    else if (/\blisans\b|fakülte|4\s*yıllık/.test(L)) r.egitim = "Lisans";
-    else if (/ortaöğretim|lise\b/.test(L)) r.egitim = "Ortaöğretim";
+    const ogr = lower(kv["öğrenim durumu"] || kv["öğrenim düzeyi"] || kv["eğitim durumu"] || "") || L;
+    const has = { "Ön lisans": /ön\s*lisans|önlisans/.test(ogr), "Lisans": /(^|[^n]\s|[^ö]n?)\blisans\b|fakülte|4\s*yıllık/.test(ogr.replace(/ön\s*lisans/g, "")), "Ortaöğretim": /ortaöğretim|lise\b/.test(ogr) };
+    // Birden fazla öğrenim düzeyi varsa puan türüne uyanı seç (P94 → ortaöğretim, P93 → ön lisans, P3 → lisans)
+    const byTur = { P94: "Ortaöğretim", P93: "Ön lisans", P3: "Lisans" }[r.puanTuru];
+    if (byTur && has[byTur]) r.egitim = byTur;
+    else r.egitim = ["Ön lisans", "Lisans", "Ortaöğretim"].find((k) => has[k]) || undefined;
+    if (!r.egitim) delete r.egitim;
 
     for (const il of ILLER) {
       if (new RegExp(`(^|[^\\p{L}])${il}($|[^\\p{L}])`, "u").test(t) || new RegExp(`(^|[^\\p{L}])${il.toLocaleUpperCase("tr")}($|[^\\p{L}])`, "u").test(t)) { r.sehir = il; break; }
@@ -252,11 +285,15 @@
     const lines = [];
     if (r.kadrolar && r.kadrolar.length > 1) lines.push("Kadrolar: " + r.kadrolar.map((k) => k.ad + (k.sayi ? ` (${k.sayi})` : "")).join(", "));
     const o = r.ozet || {}, oz = [];
+    if (o.istihdam) oz.push(o.istihdam);
     if (o.kpssYili) oz.push(`${o.kpssYili} KPSS`);
+    if (o.puanTurleri) oz.push(`puan türü ${o.puanTurleri.join(" / ")}`);
+    if (o.usul) oz.push(o.usul);
     if (o.yas) oz.push(`yaş sınırı ${o.yas}`);
     if (o.ehliyet) oz.push(`${o.ehliyet} sınıfı ehliyet`);
     if (o.cinsiyet) oz.push(`yalnızca ${o.cinsiyet} adaylar`);
     if (o.nerede) oz.push(`başvuru: ${o.nerede}`);
+    if (o.ilanNo) oz.push(`ilan no ${o.ilanNo}`);
     if (oz.length) lines.push("Özet: " + oz.join(" · "));
     if (r.sinavTarihi) lines.push("Sınav / mülakat: " + trDate(r.sinavTarihi));
     if (r.sartlar && r.sartlar.length) {

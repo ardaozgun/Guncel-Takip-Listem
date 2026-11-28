@@ -49,8 +49,14 @@ senin sitene dönmesini sağlar.
 | `app.js` | Giriş, ilan ekleme/düzenleme, takvim, geri sayımlar |
 | `parse.js` | Yapıştırılan ilan metninden tarih, puan türü vb. çıkarır |
 | `manifest.webmanifest`, `icons/` | Telefona uygulama olarak ekleme |
+| `claude-verileri.json` | "Claude Verileri" sayfasındaki, herkesin gördüğü ilan özetleri |
 | `config.js` | Supabase adresi ve anahtarı |
 | `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
+
+## Claude Verileri sayfası
+Sitedeki **Claude Verileri** sekmesi `claude-verileri.json` dosyasını okur; giriş yapan her üye
+aynı ilanları görür ve beğendiğini **Defterime ekle** ile kendi listesine alır. Yeni ilan eklemek için
+bu dosyaya `ilanlar` listesine bir kayıt eklenir ve GitHub'a gönderilir; Vercel siteyi kendiliğinden günceller.
 
 ## Yerelde denemek
 ```bash

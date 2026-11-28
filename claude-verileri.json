@@ -1,0 +1,68 @@
+{
+  "guncelleme": "2026-11-28",
+  "ilanlar": [
+    {
+      "id": "ILN00003029",
+      "ilanNo": "ILN00003029",
+      "eklenme": "2026-11-28",
+      "kurum": "Avrupa Birliği Başkanlığı",
+      "birim": "Yönetim Hizmetleri Dairesi",
+      "kadro": "Sözleşmeli Destek Personeli (Şoför)",
+      "kisa": "Şoför",
+      "istihdam": "4/B sözleşmeli",
+      "yer": "Ankara / Çankaya — merkez teşkilatı",
+      "sehir": "Ankara",
+      "baslangic": "2026-11-27",
+      "sonBasvuru": "2026-12-14",
+      "kontenjan": 5,
+      "yedek": 5,
+      "egitim": "Lise (ortaöğretim) veya ön lisans",
+      "kpssYili": 2026,
+      "puanlar": [
+        { "tur": "P94", "kim": "Lise (ortaöğretim) mezunları", "min": 70, "egitimSecim": "Ortaöğretim" },
+        { "tur": "P93", "kim": "Ön lisans mezunları", "min": 70, "egitimSecim": "Ön lisans" }
+      ],
+      "usul": "Sınav yok — KPSS puan sıralaması",
+      "isTanimi": "Avrupa Birliği Başkanlığı, Ankara Çankaya'daki merkez binasında kurum araçlarını kullanacak 5 şoför alıyor. Kadrolu memurluk değil; 4/B sözleşmeli personel olarak, her yıl yenilenen sözleşmeyle çalışılır. Görev 7/24 vardiyalı olabilir ve şehir dışı görevlere gitmek gerekebilir.",
+      "kimler": [
+        "Lise (ortaöğretim) ya da ön lisans mezunu olmak.",
+        "2026 KPSS'de lise mezunuysan P94'ten, ön lisans mezunuysan P93'ten en az 70 puan almış olmak.",
+        "En az 3 yıllık B sınıfı ehliyet: ehliyetin 14 Aralık 2023 veya daha önce alınmış olmalı.",
+        "18 yaşını doldurmuş olmak (657/40). İlanda üst yaş sınırı yok.",
+        "Devlet memurluğu genel şartları (657/48-A): T.C. vatandaşı olmak, kamu haklarından yasaklı olmamak, rüşvet, hırsızlık, dolandırıcılık gibi ağır suçlardan sabıka kaydı olmamak; erkekler için askerliğini yapmış, ertelemiş ya da muaf olmak.",
+        "Daha önce bir kamu kurumundan görevden ya da meslekten ihraç edilmemiş olmak.",
+        "4/B'ye engel durumun olmaması: daha önce 4/B sözleşmeni süresi dolmadan feshettiysen ya da sözleşmen feshedildiyse, üzerinden en az 1 yıl geçmiş olmalı.",
+        "Sağlık: sürekli çalışmaya engel bir hastalığın olmaması; her yerde, her iklimde çalışıp seyahat edebilmek.",
+        "7/24 vardiyalı, açık ve kapalı alanda çalışabilmek.",
+        "Güvenlik soruşturması ve arşiv araştırmasının olumlu çıkması (sözleşmeden önce yapılır)."
+      ],
+      "secim": [
+        "Yazılı ya da sözlü sınav yok. Başvuranlar KPSS puanına göre sıralanır (değerleme puanı = KPSS puanının %100'ü).",
+        "En yüksek puanlı 5 kişi asıl, sonraki 5 kişi yedek olur.",
+        "Puanlar eşitse önce diploma notu yüksek olan, o da eşitse mezuniyet tarihi daha eski olan öne geçer.",
+        "Asıl adaylardan vazgeçen ya da göreve başlamayan olursa, bir sonraki alım ilanına kadar yedeklerden sırayla atama yapılabilir."
+      ],
+      "basvuru": [
+        "27 Kasım – 14 Aralık 2026 arasında e-Devlet şifrenle Kariyer Kapısı'na gir.",
+        "İş alım ilanlarında ILN00003029 numaralı ilanı bul ve başvur.",
+        "Posta, elden ya da başka yollarla yapılan başvurular kabul edilmiyor."
+      ],
+      "dikkat": [
+        "Ehliyet şartı son başvuru gününe göre hesaplanır: B sınıfı ehliyetin 14.12.2023 veya öncesine ait değilse başvurun geçersiz sayılır.",
+        "Puan türü mezuniyetine bağlı: lise diplomasıyla P94, ön lisans diplomasıyla P93 puanın değerlendirilir.",
+        "Şartları taşımadığın sonradan anlaşılırsa sözleşme imzalanmaz ya da feshedilir. Yanlış beyan suç duyurusuna konu olur."
+      ],
+      "adimlar": [
+        "e-Devlet şifremin çalıştığını kontrol et",
+        "Ehliyet tarihimin 14.12.2023 veya öncesi olduğunu kontrol et",
+        "2026 KPSS sonuç belgemi (P94 / P93) indir",
+        "Kariyer Kapısı'ndan ILN00003029 ilanına başvur"
+      ],
+      "linkler": [
+        { "ad": "Kariyer Kapısı iş alım ilanları", "url": "https://kariyerkapisi.gov.tr/isealim" },
+        { "ad": "Avrupa Birliği Başkanlığı", "url": "https://www.ab.gov.tr" }
+      ],
+      "kaynak": "Kariyer Kapısı ilan metni"
+    }
+  ]
+}

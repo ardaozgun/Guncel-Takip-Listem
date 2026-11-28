@@ -16,6 +16,7 @@
   const sb = configured && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
   let user = null, items = [], scores = {}, loaded = false, query = "", editingId = null, dayFilter = null;
+  let cvData = null, cvLoading = false;
   const openRows = new Set();
   let view = "yapilacak";
   try { view = localStorage.getItem("kpss-view") || "yapilacak"; } catch (e) {}
@@ -31,7 +32,7 @@
       else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
       else el.setAttribute(k, v === true ? "" : v);
     }
-    for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
+    for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
     return el;
   }
   const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -150,6 +151,7 @@
   // ---------- çizim ----------
   function render() {
     if (!loaded) return;
+    renderClaude();
     const b = buckets();
     $("cYap").textContent = b.todo.length || "";
     $("cBas").textContent = b.applied.length || "";
@@ -334,6 +336,140 @@
         h("button", { class: "btn", type: "button", onclick: () => openForm(it) }, "Düzenle"),
         link ? h("a", { class: "ext", href: link, target: "_blank", rel: "noopener" }, "İlanı aç ↗") : null));
   }
+
+  // ---------- Claude Verileri ----------
+  async function loadCv() {
+    if (cvLoading) return;
+    cvLoading = true;
+    try {
+      const res = await fetch("claude-verileri.json", { cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      cvData = { ilanlar: Array.isArray(d.ilanlar) ? d.ilanlar : [], guncelleme: d.guncelleme || null };
+    } catch (e) { cvData = { ilanlar: [], hata: true }; }
+    cvLoading = false;
+    renderClaude();
+  }
+
+  const cvKey = (x) => "ilan no " + (x.ilanNo || x.id);
+  const inDefter = (x) => items.some((i) => (i.not || "").includes(cvKey(x)) || (i.kurum === x.kurum && i.kadro === x.kadro && i.sonBasvuru === x.sonBasvuru));
+  const list = (arr) => (Array.isArray(arr) ? arr.filter((v) => typeof v === "string" && v.trim()) : []);
+
+  function renderClaude() {
+    const box = $("cvList");
+    const all = cvData ? cvData.ilanlar : [];
+    const openN = all.filter((x) => isOpen({ sonBasvuru: x.sonBasvuru })).length;
+    $("cCv").textContent = openN || "";
+    if ($("pgClaude").hidden) return;
+    if (!cvData) { box.replaceChildren(h("p", { class: "state" }, "İlanlar yükleniyor…")); return; }
+    if (cvData.hata) { box.replaceChildren(h("div", { class: "empty" }, h("strong", null, "İlanlar yüklenemedi"), h("span", null, "Bağlantını kontrol edip sayfayı yenile."))); return; }
+    if (!all.length) { box.replaceChildren(h("div", { class: "empty" }, h("strong", null, "Henüz ilan yok"), h("span", null, "Yeni ilanlar eklendikçe burada görünecek."))); return; }
+    const sorted = all.slice().sort((a, b) => {
+      const oa = isOpen({ sonBasvuru: a.sonBasvuru }), ob = isOpen({ sonBasvuru: b.sonBasvuru });
+      return oa !== ob ? (oa ? -1 : 1) : byDeadline(a, b);
+    });
+    box.replaceChildren(...sorted.map(cvCard));
+  }
+
+  function cvCard(x) {
+    const pseudo = { sonBasvuru: x.sonBasvuru, baslangic: x.baslangic };
+    const open = isOpen(pseudo), waiting = notYetOpen(pseudo);
+    const d = daysLeft(x.sonBasvuru);
+    const shown = waiting ? parse(x.baslangic) : parse(x.sonBasvuru);
+    const tone = !open ? "" : waiting ? "blue" : d != null && d <= 3 ? "red" : "";
+    const puanlar = Array.isArray(x.puanlar) ? x.puanlar.filter((p) => p && p.tur) : [];
+
+    let cd;
+    if (!open) cd = h("span", { class: "status" }, "Süresi doldu");
+    else if (waiting) cd = h("span", { class: "cd blue" }, h("small", null, "açılışa"), h("span", { "data-cd": String(openAt(pseudo)) }, cdText(openAt(pseudo)) || "–"));
+    else cd = h("span", { class: "cd" + (d <= 3 ? " red" : d <= 7 ? " amber" : "") }, h("small", null, "bitişe"), h("span", { "data-cd": String(endAt(pseudo)) }, cdText(endAt(pseudo)) || "–"));
+    const added = inDefter(x);
+    const act = h("div", { class: "cv-act" }, cd,
+      added ? h("span", { class: "added" }, "✓ Defterinde")
+        : open ? h("button", { class: "btn solid sm", type: "button", onclick: (e) => addToDefter(x, e.currentTarget) }, "Defterime ekle") : null);
+
+    // Puan bilgisi + üyenin kendi puanı
+    const puanDd = h("dd", null, puanlar.map((p) => `${p.tur} ≥ ${fN(num(p.min) ?? 0)}`).join(" · ") || "—",
+      puanlar.map((p) => {
+        const mine = num(scores[p.tur]);
+        const kim = p.kim ? h("small", null, `${p.tur}: ${p.kim}`) : null;
+        const fit = mine != null && num(p.min) != null
+          ? h("small", { class: mine >= num(p.min) ? "fit" : "nofit" }, mine >= num(p.min) ? `Senin ${p.tur} puanın ${fN(mine)}: yetiyor` : `Senin ${p.tur} puanın ${fN(mine)}: ${fN(num(p.min) - mine)} eksik`)
+          : null;
+        return [kim, fit];
+      }));
+    const facts = [
+      ["Başvuru açılışı", parse(x.baslangic) ? fLong.format(parse(x.baslangic)) : null],
+      ["Son başvuru", parse(x.sonBasvuru) ? fLong.format(parse(x.sonBasvuru)) : null],
+      ["Kontenjan", x.kontenjan ? `${x.kontenjan} asıl` + (x.yedek ? ` + ${x.yedek} yedek` : "") : null],
+      ["Öğrenim", x.egitim],
+      ["Seçim", x.usul],
+      ["Çalışma şekli", x.istihdam],
+      ["Görev yeri", x.yer],
+      ["İlan numarası", x.ilanNo],
+    ].filter((f) => f[1]);
+
+    const sec = (title, arr, ordered) => list(arr).length ? h("section", null, h("h4", null, title), h(ordered ? "ol" : "ul", null, list(arr).map((t) => h("li", null, t)))) : null;
+    const links = Array.isArray(x.linkler) ? x.linkler.filter((l) => l && safeUrl(l.url)) : [];
+
+    return h("article", { class: "cv" + (open ? "" : " past") },
+      h("div", { class: "cv-top" },
+        leaf(shown, tone, open ? "" : "dim"),
+        h("div", { style: "min-width:0" },
+          h("div", { class: "org" }, [x.kurum, x.birim].filter(Boolean).join(" · ")),
+          h("h3", null, x.kadro || "Kadro belirtilmedi"),
+          h("div", { class: "meta" }, [x.yer ? x.yer.split("—")[0].trim() : x.sehir, x.kontenjan ? `${x.kontenjan} kişi` : null, x.istihdam, x.kpssYili ? `${x.kpssYili} KPSS` : null].filter(Boolean).join(" · "))),
+        act),
+      x.isTanimi ? h("p", { class: "cv-what" }, x.isTanimi) : null,
+      h("dl", { class: "cv-facts" },
+        h("div", null, h("dt", null, "Puan türü ve taban"), puanDd),
+        facts.map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v)))),
+      h("div", { class: "cv-body" },
+        h("div", null, sec("Kimler başvurabilir?", x.kimler)),
+        h("div", null, sec("Nasıl seçiliyor?", x.secim), sec("Nasıl başvurulur?", x.basvuru, true))),
+      list(x.dikkat).length ? h("div", { class: "cv-warn" }, h("h4", null, "Dikkat"), h("ul", null, list(x.dikkat).map((t) => h("li", null, t)))) : null,
+      h("div", { class: "cv-foot" },
+        h("div", { class: "links" }, links.map((l) => h("a", { href: safeUrl(l.url), target: "_blank", rel: "noopener" }, (l.ad || "Bağlantı") + " ↗"))),
+        h("span", null, "Claude'un özeti" + (x.kaynak ? ` · kaynak: ${x.kaynak}` : "") + (parse(x.eklenme) ? ` · ${fDate.format(parse(x.eklenme))}` : "") + ". Başvurmadan önce resmi ilanı oku.")));
+  }
+
+  async function addToDefter(x, btn) {
+    const puanlar = Array.isArray(x.puanlar) ? x.puanlar : [];
+    const p = puanlar.find((q) => num(scores[q.tur]) != null) || puanlar[0] || {};
+    const notes = [
+      x.isTanimi,
+      list(x.kimler).length ? "Kimler başvurabilir:\n" + list(x.kimler).map((t) => "• " + t).join("\n") : null,
+      list(x.secim).length ? "Seçim:\n" + list(x.secim).map((t) => "• " + t).join("\n") : null,
+      list(x.dikkat).length ? "Dikkat:\n" + list(x.dikkat).map((t) => "• " + t).join("\n") : null,
+      puanlar.length > 1 ? "Puan türleri: " + puanlar.map((q) => `${q.tur} (${q.kim || ""}) ≥ ${q.min}`).join(", ") : null,
+      cvKey(x),
+    ].filter(Boolean).join("\n\n");
+    const data = {
+      kurum: x.kurum, kadro: x.kadro, sonBasvuru: x.sonBasvuru, baslangic: x.baslangic || null,
+      puanTuru: TURLER.includes(p.tur) ? p.tur : null, minPuan: num(p.min), kontenjan: num(x.kontenjan),
+      sehir: x.sehir || null, egitim: ["Ortaöğretim", "Ön lisans", "Lisans"].includes(p.egitimSecim) ? p.egitimSecim : null,
+      durum: "takipte", link: (Array.isArray(x.linkler) && x.linkler[0] && safeUrl(x.linkler[0].url)) || null,
+      not: notes, adimlar: list(x.adimlar).map((t) => ({ t, ok: false })), basvuruTarihi: null,
+    };
+    if (btn) btn.disabled = true;
+    try {
+      await insertItem(data);
+      toast(`“${x.kisa || x.kadro}” defterine eklendi`, null);
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      showState("Deftere eklenemedi: " + (e?.message || "bağlantını kontrol et."));
+    }
+  }
+
+  // ---------- sayfa geçişi ----------
+  function route() {
+    const pg = location.hash === "#claude-verileri" ? "claude" : "defter";
+    $("pgDefter").hidden = pg !== "defter";
+    $("pgClaude").hidden = pg !== "claude";
+    document.querySelectorAll(".pages a").forEach((a) => { if (a.dataset.page === pg) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (pg === "claude") { if (!cvData) loadCv(); renderClaude(); }
+  }
+  window.addEventListener("hashchange", route);
 
   // ---------- veri ----------
   function showState(t) { $("state").textContent = t || ""; }
@@ -642,7 +778,9 @@
     $("authTabs").hidden = false;
     $("who").textContent = user.email ? "Giriş yapılan hesap: " + user.email : "";
     $("auth").hidden = true; $("app").hidden = false;
+    route();
     loadAll(false);
+    loadCv();
   }
 
   if (!sb) {
