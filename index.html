@@ -90,6 +90,7 @@
   <nav class="pages" aria-label="Sayfalar">
     <a href="#defterim" data-page="defter">Defterim</a>
     <a href="#claude-verileri" data-page="claude">Claude Verileri<span class="c" id="cCv"></span></a>
+    <a href="#katiplik" data-page="katip">Kâtiplik</a>
   </nav>
 
   <div class="page" id="pgDefter">
@@ -121,6 +122,18 @@
       <p>Claude'un ilan metinlerinden hazırladığı özetler. Yalnızca <b>ortaöğretim (lise) mezunlarına</b> ait bilgiler yer alır. Siteye üye olan herkes bu sayfayı görür; beğendiğin ilanı <b>Defterime ekle</b> ile kendi listene al.</p>
     </header>
     <div class="cv-list" id="cvList"><p class="state">İlanlar yükleniyor…</p></div>
+  </section>
+  <section class="page" id="pgKatip" hidden aria-labelledby="ktTitle">
+    <header class="cv-intro">
+      <h2 id="ktTitle">Kâtiplik Çalışma</h2>
+      <p>Zabıt kâtipliği uygulamalı sınavında bilgisayarda <b>3 dakikada en az 90 kelimeyi yanlışsız</b> yazman gerekir. Önce 10 parmak derslerini bitir, sonra sınav provası yap; gelişimin <b>Analizim</b> bölümünde.</p>
+    </header>
+    <div class="tabs kt-tabs" role="tablist" aria-label="Kâtiplik bölümleri">
+      <button class="tab" role="tab" type="button" data-kt="dersler">10 Parmak Dersleri</button>
+      <button class="tab" role="tab" type="button" data-kt="sinav">Sınav Provası</button>
+      <button class="tab" role="tab" type="button" data-kt="analiz">Analizim</button>
+    </div>
+    <div id="ktBody"></div>
   </section>
   <p class="state" id="state"></p>
 </div>
@@ -202,6 +215,7 @@
 <script src="config.js"></script>
 <script src="parse.js"></script>
 <script src="app.js"></script>
+<script src="katiplik.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

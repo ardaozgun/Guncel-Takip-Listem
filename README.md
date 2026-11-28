@@ -50,6 +50,8 @@ senin sitene dönmesini sağlar.
 | `parse.js` | Yapıştırılan ilan metninden tarih, puan türü vb. çıkarır |
 | `manifest.webmanifest`, `icons/` | Telefona uygulama olarak ekleme |
 | `claude-verileri.json` | "Claude Verileri" sayfasındaki, herkesin gördüğü ilan özetleri |
+| `katiplik.js` | Kâtiplik sayfası: 10 parmak dersleri (Q/F), sınav provası (3 dk / 90 kelime), analiz |
+| `katiplik-metinleri.json` | Sınav provası için hazır adliye metinleri (Claude yazdı, bilgiler hayalî) |
 | `config.js` | Supabase adresi ve anahtarı |
 | `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
 
@@ -60,6 +62,13 @@ bu dosyaya `ilanlar` listesine bir kayıt eklenir ve GitHub'a gönderilir; Verce
 
 **Kural:** Bu sayfaya yalnızca ortaöğretim (lise) mezunlarına ait bilgiler yazılır (ör. P94). İlan metnindeki
 ön lisans ve lisans şartları, puan türleri (P93, P3 vb.) ve açıklamaları eklenmez.
+
+## Kâtiplik sayfası
+Zabıt kâtipliği uygulamalı sınavına hazırlık: 3 dakikada en az 90 kelimeyi yanlışsız yazmak.
+- **10 Parmak Dersleri:** Q veya F klavye için sıralı dersler; ekrandaki klavye basılacak tuşu ve parmağı gösterir.
+- **Sınav Provası:** Hazır metinler ya da üyenin eklediği resmi metinlerle 1/3/5 dakikalık prova; kelime kelime değerlendirme.
+- **Analizim:** Prova grafiği, en çok karıştırılan harfler, sık yanlış kelimeler ve öneriler.
+Sonuçlar her üyenin kendi hesabında (`puanlar` satırındaki `katiplik` alanı) saklanır.
 
 ## Yerelde denemek
 ```bash

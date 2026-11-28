@@ -1,0 +1,53 @@
+{
+  "aciklama": "Zabıt kâtipliği uygulamalı sınavına çalışma metinleri. Claude tarafından adliye diliyle yazılmıştır; kişi, dosya ve tarih bilgileri hayalîdir.",
+  "metinler": [
+    {
+      "id": "h1",
+      "ad": "Duruşma tutanağı",
+      "zorluk": "Orta",
+      "metin": "Ankara 5. Asliye Hukuk Mahkemesinin 2026/418 esas sayılı dosyasında yapılan açık yargılamada davacı vekili Av. Selin Arslan ile davalı asil Murat Kaya hazır bulundu. Duruşmaya saat 10.30'da başlandı. Davacı vekili, dava dilekçesini tekrar ettiğini, tanık listesini süresi içinde sunduğunu ve tanıkların dinlenmesini talep ettiğini bildirdi. Davalı asil, kira bedelini her ay düzenli olarak ödediğini, son ödemedeki gecikmenin bankanın teknik arızasından kaynaklandığını, bu nedenle davanın reddine karar verilmesini istediğini beyan etti. Mahkemece taraf tanıklarının bir sonraki celsede dinlenmesine, tanıklara davetiye çıkarılmasına, davacı tarafa delil listesinde gösterdiği banka kayıtlarını getirtmek için iki hafta kesin süre verilmesine, bu süre içinde gerekli işlem yapılmadığı takdirde söz konusu delile dayanmaktan vazgeçmiş sayılacağının ihtarına karar verildi. Duruşmanın 14 Ocak 2027 Perşembe günü saat 11.00'e bırakılmasına oy birliğiyle karar verildi. Tutanak açıkça okundu ve hazır bulunanlara imza ettirildi. Hâkim ile zabıt kâtibi tarafından imza altına alındı."
+    },
+    {
+      "id": "h2",
+      "ad": "Dava dilekçesi",
+      "zorluk": "Orta",
+      "metin": "İstanbul Anadolu Nöbetçi Asliye Ticaret Mahkemesine. Davacı: Deniz Gıda Sanayi ve Ticaret Anonim Şirketi. Vekili: Av. Emre Yıldız. Davalı: Kuzey Lojistik Limited Şirketi. Konu: Teslim edilmeyen malların bedelinin faiziyle birlikte tahsili istemidir. Açıklamalar: Müvekkil şirket ile davalı arasında 3 Mart 2026 tarihinde taşıma sözleşmesi imzalanmıştır. Sözleşme gereğince davalı, müvekkile ait iki yüz koli dondurulmuş ürünü İzmir deposuna teslim etmeyi üstlenmiştir. Ancak ürünler kararlaştırılan tarihte teslim edilmemiş, yapılan yazışmalara rağmen herhangi bir açıklama da getirilmemiştir. Müvekkil, bu gecikme nedeniyle hem malın bedelinden hem de müşterilerine ödediği cezai şarttan dolayı zarara uğramıştır. Hukuki sebepler: Türk Ticaret Kanunu, Türk Borçlar Kanunu ve ilgili mevzuat. Deliller: Taşıma sözleşmesi, sevk irsaliyeleri, faturalar, e-posta yazışmaları, bilirkişi incelemesi, tanık beyanları ve her türlü yasal delil. Sonuç ve istem: Yukarıda açıklanan nedenlerle davanın kabulüne, şimdilik yüz elli bin liranın dava tarihinden itibaren işleyecek ticari faiziyle birlikte davalıdan tahsiline, yargılama giderleri ile vekâlet ücretinin davalı tarafa yüklenmesine karar verilmesini saygılarımızla arz ve talep ederiz."
+    },
+    {
+      "id": "h3",
+      "ad": "Tanık beyanı",
+      "zorluk": "Kolay",
+      "metin": "Tanık Ayşe Demir usulüne uygun olarak yemin ettirildikten sonra dinlendi. Tanık beyanında, davacı ile davalıyı uzun yıllardır tanıdığını, aynı apartmanda oturduklarını, olay günü akşam saatlerinde evine dönerken merdiven boşluğunda yüksek sesle tartışma duyduğunu söyledi. Tanık, sesleri duyunca bir kat yukarı çıktığını, davalının elinde bir poşet olduğunu, davacının ise kapının önünde ayakta durduğunu gördüğünü anlattı. Tartışmanın kira ve aidat borcu yüzünden çıktığını, iki tarafın da birbirine kırıcı sözler söylediğini ancak herhangi bir fiziksel temasa tanık olmadığını belirtti. Daha sonra komşuların araya girdiğini ve tarafların kendi dairelerine döndüğünü ifade etti. Tanığa, olayın tam olarak hangi gün meydana geldiği soruldu. Tanık, tarihi tam hatırlamadığını ama bir cumartesi akşamı olduğunu, o gün yağmur yağdığını açıkça hatırladığını söyledi. Tanığın beyanı kendisine okundu, söylediklerinin aynen yazıldığını kabul ederek imzaladı. Taraf vekillerinin tanık beyanına karşı diyecekleri soruldu, beyanlarını bir sonraki duruşmada yazılı olarak bildireceklerini söylediler."
+    },
+    {
+      "id": "h4",
+      "ad": "Bilirkişi raporu özeti",
+      "zorluk": "Zor",
+      "metin": "Sayın Mahkemenin 12.09.2026 tarihli ara kararı ile tarafıma tevdi edilen dosya üzerinde yapılan inceleme sonucunda aşağıdaki hususlar tespit edilmiştir. Davaya konu taşınmaz, Çankaya ilçesi Kızılay Mahallesi 1452 ada 7 parsel üzerinde bulunan dört katlı betonarme binanın üçüncü katındaki 9 numaralı bağımsız bölümdür. Mahallinde yapılan keşifte, banyo ve mutfak duvarlarında yoğun nem ve küf izleri bulunduğu, sıva dökülmelerinin özellikle tavan ile duvarın birleştiği noktalarda yoğunlaştığı gözlemlenmiştir. Hasarın, bir üst kattaki dairenin pis su tesisatında meydana gelen sızıntıdan kaynaklandığı, sızıntının en az altı aydır devam ettiği kanaatine varılmıştır. Onarım için gerekli olan tesisat değişimi, sıva, boya ve izolasyon işlerinin 2026 yılı birim fiyatlarıyla toplam bedeli 48.750,00 TL olarak hesaplanmıştır. Davacının kira kaybı talebi yönünden ise taşınmazın bulunduğu bölgedeki emsal kira bedelleri dikkate alınmış, aylık rayiç kira bedelinin 17.500,00 TL olduğu belirlenmiştir. Takdiri Sayın Mahkemeye ait olmak üzere işbu rapor tarafımdan düzenlenerek imza altına alınmıştır."
+    },
+    {
+      "id": "h5",
+      "ad": "Karar özeti",
+      "zorluk": "Orta",
+      "metin": "Gereği düşünüldü: Toplanan deliller, tanık beyanları, bilirkişi raporu ve tüm dosya kapsamı birlikte değerlendirildiğinde, davalının kira sözleşmesinden doğan ödeme yükümlülüğünü süresinde yerine getirmediği, davacı tarafından gönderilen ihtarnameye rağmen borcunu ödemediği anlaşılmıştır. Davalı, ödemelerin banka hatası nedeniyle geciktiğini savunmuş ise de bu savunmasını destekleyen herhangi bir belge sunamamıştır. Bu nedenlerle davanın kabulüne karar vermek gerekmiş ve aşağıdaki hüküm kurulmuştur. Hüküm: Davanın kabulü ile davalının dava konusu taşınmazdan tahliyesine, birikmiş kira alacağı olan doksan bin liranın dava tarihinden itibaren işleyecek yasal faiziyle birlikte davalıdan alınarak davacıya verilmesine, alınması gereken harcın peşin alınan harçtan mahsubu ile eksik kalan kısmın davalıdan tahsiline, davacının yaptığı yargılama giderlerinin davalıdan alınarak davacıya verilmesine, kararın kesinleşmesine kadar yatırılan gider avansından kullanılmayan kısmın iadesine dair, tarafların yüzüne karşı, gerekçeli kararın tebliğinden itibaren iki hafta içinde istinaf yolu açık olmak üzere oy birliğiyle karar verildi."
+    },
+    {
+      "id": "h6",
+      "ad": "Haciz tutanağı",
+      "zorluk": "Orta",
+      "metin": "Alacaklı vekilinin talebi üzerine, borçlunun Keçiören ilçesi Etlik Mahallesi Gülbahar Sokak No: 14 Daire: 6 adresine icra müdür yardımcısı, alacaklı vekili ve iki tanık ile birlikte gidildi. Kapı çalındı, kapıyı borçlunun eşi olduğunu beyan eden Hatice Öztürk açtı. Kendisine gelişin amacı anlatıldı, ödeme emrinin borçluya usulüne uygun tebliğ edildiği ve kesinleştiği bildirildi. Borçlunun evde bulunmadığı, iş yerinde olduğu öğrenildi. Hazır bulunan eşe borcun ödenip ödenmeyeceği soruldu, borcu şu an ödeyecek durumlarının olmadığını söyledi. Bunun üzerine evde yapılan incelemede, salonda bulunan bir adet büyük ekran televizyon, bir adet çalışma masası ve bir adet dizüstü bilgisayar haczedildi. Mutfakta bulunan buzdolabı, çamaşır makinesi ve yatak odasındaki eşyalar haline münasip ev eşyası olduğundan haczedilmedi. Haczedilen mallar, yediemin olarak alacaklı vekiline teslim edildi. Hatice Öztürk, kendisine tutanak okunduktan sonra imzadan imtina etti. İşbu tutanak birlikte düzenlenerek hazır bulunanlarca imza altına alındı."
+    },
+    {
+      "id": "h7",
+      "ad": "Kâtibin görevleri",
+      "zorluk": "Kolay",
+      "metin": "Zabıt kâtibi, mahkemelerde ve diğer adli birimlerde yargılamanın düzenli yürümesi için önemli görevler üstlenir. Duruşmalarda hâkimin söylediklerini, tarafların beyanlarını ve tanık ifadelerini eksiksiz ve doğru şekilde tutanağa geçirir. Tutanakların okunaklı, anlaşılır ve imla kurallarına uygun olması gerekir. Kâtip ayrıca dava dosyalarının düzenli tutulmasından, gelen ve giden evrakın kayda alınmasından, tebligatların zamanında çıkarılmasından ve harç işlemlerinin yapılmasından sorumludur. Vatandaşlar adliyeye geldiğinde ilk karşılaştıkları kişilerden biri çoğu zaman zabıt kâtibidir. Bu nedenle kâtibin güler yüzlü, sabırlı ve dikkatli olması beklenir. Dosyalarda yer alan bilgiler kişisel veri niteliğinde olduğundan, kâtip gizlilik kurallarına titizlikle uymak zorundadır. Bilgisayarı hızlı ve hatasız kullanmak, Ulusal Yargı Ağı Bilişim Sistemi üzerinde işlemleri doğru yapmak da bu görevin vazgeçilmez parçasıdır. İyi bir kâtip, yoğun bir duruşma gününde bile dikkatini kaybetmeden çalışabilen, mevzuattaki değişiklikleri takip eden ve kendini sürekli geliştiren kişidir."
+    },
+    {
+      "id": "h8",
+      "ad": "Tarih ve sayılarla tebligat",
+      "zorluk": "Zor",
+      "metin": "T.C. Bursa 3. Sulh Hukuk Mahkemesi. Esas No: 2026/1187. Karar No: 2026/942. Muhatap: Kemal Aydoğan, Osmangazi ilçesi Çekirge Mahallesi Vatan Caddesi No: 27/4. Davetiye konusu: 21.01.2027 Perşembe günü saat 09.40'ta yapılacak duruşmada hazır bulunmanız, aksi halde duruşmanın yokluğunuzda yapılacağı ve 6100 sayılı Hukuk Muhakemeleri Kanununun 150. maddesi uyarınca işlem yapılacağı hususu bildirilir. Dosyaya sunulan 14.11.2026 tarihli dilekçe ile ekleri bu davetiyeye eklenmiştir. Dilekçeye karşı cevabınızı, tebliğ tarihinden itibaren 2 hafta içinde 3 nüsha halinde mahkememize vermeniz gerekmektedir. Gider avansı olarak yatırılması gereken 1.250,00 TL'nin 7 gün içinde mahkeme veznesine ya da UYAP üzerinden ödenmesi, ödenmediği takdirde talebinizin incelenmeyeceği ihtar olunur. Tebligat, 7201 sayılı Tebligat Kanununun 21. maddesine göre yapılmış olup, muhatabın adreste bulunmaması nedeniyle ilgili muhtarlığa teslim edilmiş ve kapıya haber kâğıdı yapıştırılmıştır. Bilgi edinmek için 0224 123 45 67 numaralı telefonu arayabilirsiniz."
+    }
+  ]
+}

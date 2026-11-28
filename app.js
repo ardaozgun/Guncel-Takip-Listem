@@ -17,10 +17,25 @@
 
   let user = null, items = [], scores = {}, loaded = false, query = "", editingId = null, dayFilter = null;
   let cvData = null, cvLoading = false;
-  let hiddenCv = new Set(), showHidden = false; // üyenin Claude Verileri'nden kaldırdığı ilanlar
+  let hiddenCv = new Set(), showHidden = false;
+  // Kâtiplik çalışması: klavye türü, ders sonuçları, sınav provaları, eklenen metinler
+  const emptyKatip = () => ({ klavye: null, dersler: {}, dersGecmis: [], sonuclar: [], metinler: [] });
+  let katip = emptyKatip();
+  function normKatip(k) {
+    const e = emptyKatip();
+    if (!k || typeof k !== "object") return e;
+    return {
+      klavye: k.klavye === "F" || k.klavye === "Q" ? k.klavye : null,
+      dersler: k.dersler && typeof k.dersler === "object" ? k.dersler : {},
+      dersGecmis: Array.isArray(k.dersGecmis) ? k.dersGecmis : [],
+      sonuclar: Array.isArray(k.sonuclar) ? k.sonuclar : [],
+      metinler: Array.isArray(k.metinler) ? k.metinler : [],
+    };
+  } // üyenin Claude Verileri'nden kaldırdığı ilanlar
   const openRows = new Set();
   let view = "yapilacak";
   try { view = localStorage.getItem("kpss-view") || "yapilacak"; } catch (e) {}
+  if (!["yapilacak", "basvurdum", "arsiv", "tumu"].includes(view)) view = "yapilacak";
   const now0 = new Date();
   let calMonth = new Date(now0.getFullYear(), now0.getMonth(), 1);
 
@@ -165,7 +180,7 @@
     $("cBas").textContent = b.applied.length || "";
     $("cArs").textContent = b.missed.length || "";
     $("cTum").textContent = items.length || "";
-    document.querySelectorAll("#app .tab").forEach((t) => t.setAttribute("aria-selected", String(!dayFilter && t.dataset.v === view)));
+    document.querySelectorAll("#pgDefter .bar .tab").forEach((t) => t.setAttribute("aria-selected", String(!dayFilter && t.dataset.v === view)));
     renderToday(b.todo);
     renderCal();
 
@@ -485,7 +500,10 @@
 
   // Puanlar ve kaldırılan ilanlar aynı satırda (puanlar tablosu) saklanır
   async function saveUserData() {
-    const { error } = await sb.from("puanlar").upsert({ user_id: user.id, data: { ...scores, gizliIlanlar: [...hiddenCv] }, updated_at: new Date().toISOString() });
+    // listeler sınırsız büyümesin
+    katip.dersGecmis = katip.dersGecmis.slice(-150);
+    katip.sonuclar = katip.sonuclar.slice(-200);
+    const { error } = await sb.from("puanlar").upsert({ user_id: user.id, data: { ...scores, gizliIlanlar: [...hiddenCv], katiplik: katip }, updated_at: new Date().toISOString() });
     if (error) throw error;
   }
   async function setHidden(x, hide) {
@@ -506,13 +524,23 @@
 
   // ---------- sayfa geçişi ----------
   function route() {
-    const pg = location.hash === "#claude-verileri" ? "claude" : "defter";
+    const pg = location.hash === "#claude-verileri" ? "claude" : location.hash === "#katiplik" ? "katip" : "defter";
     $("pgDefter").hidden = pg !== "defter";
     $("pgClaude").hidden = pg !== "claude";
+    $("pgKatip").hidden = pg !== "katip";
+    if (window.Katiplik) { if (pg === "katip") window.Katiplik.show(); else window.Katiplik.hide(); }
     document.querySelectorAll(".pages a").forEach((a) => { if (a.dataset.page === pg) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (pg === "claude") { if (!cvData) loadCv(); renderClaude(); }
   }
   window.addEventListener("hashchange", route);
+  document.querySelectorAll("#pgKatip .kt-tabs .tab").forEach((t) => t.addEventListener("click", () => window.Katiplik && window.Katiplik.setSub(t.dataset.kt)));
+
+  // katiplik.js için yardımcılar
+  window.KPSS = {
+    h, toast, showState,
+    getKatip: () => katip,
+    saveKatip: () => saveUserData(),
+  };
 
   // ---------- veri ----------
   function showState(t) { $("state").textContent = t || ""; }
@@ -528,9 +556,11 @@
     items = (a.data || []).map(fromRow);
     const ayar = (b.data && b.data.data) || {};
     hiddenCv = new Set(Array.isArray(ayar.gizliIlanlar) ? ayar.gizliIlanlar.filter((v) => typeof v === "string") : []);
-    scores = { ...ayar }; delete scores.gizliIlanlar;
+    katip = normKatip(ayar.katiplik);
+    scores = { ...ayar }; delete scores.gizliIlanlar; delete scores.katiplik;
     loaded = true;
     render();
+    if (!$("pgKatip").hidden && window.Katiplik) window.Katiplik.show();
   }
   async function patchItem(id, patch) {
     const { data, error } = await sb.from("ilanlar").update(toRow(patch)).eq("id", id).select().single();
@@ -737,7 +767,7 @@
   }, 30000);
 
   // ---------- gezinme ----------
-  document.querySelectorAll("#app .tab").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll("#pgDefter .bar .tab").forEach((t) => t.addEventListener("click", () => {
     view = t.dataset.v; dayFilter = null; try { localStorage.setItem("kpss-view", view); } catch (e) {}
     render();
   }));
@@ -812,6 +842,7 @@
 
   function showAuth() {
     user = null; items = []; scores = {}; loaded = false; openRows.clear(); dayFilter = null; hiddenCv = new Set(); showHidden = false;
+    katip = emptyKatip(); if (window.Katiplik) window.Katiplik.reset();
     document.documentElement.classList.remove("has-session");
     $("app").hidden = true; $("auth").hidden = false;
   }
