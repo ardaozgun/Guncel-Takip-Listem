@@ -59,4 +59,12 @@ const siteUrl = (req) => (process.env.SITE_URL || (req && req.headers && req.hea
 // Telegram içinde siteyi açan "mini uygulama" düğmesi (ilan ekleme formu)
 const formButton = (site, text = "📝 Formla ilan ekle") => (site ? { inline_keyboard: [[{ text, web_app: { url: `${site}/?tg=1#ekle` } }]] } : undefined);
 
-module.exports = { sb, tg, authApi, esc, istDate, trDate, daysBetween, siteUrl, formButton };
+// "✓ Başvurdum" düğmeleri (her ilan için bir satır; callback_data: "b:<ilan-id>")
+const kisa = (s, n = 28) => { s = String(s || "İlan"); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+function basvurdumKlavye(ilanlar) {
+  const uniq = [...new Map(ilanlar.map((x) => [x.id, x])).values()].slice(0, 10);
+  if (!uniq.length) return undefined;
+  return { inline_keyboard: uniq.map((x) => [{ text: uniq.length === 1 ? "✓ Başvurdum" : `✓ Başvurdum · ${kisa(x.kadro)}`, callback_data: `b:${x.id}` }]) };
+}
+
+module.exports = { sb, tg, authApi, esc, istDate, trDate, daysBetween, siteUrl, formButton, basvurdumKlavye, kisa };

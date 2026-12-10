@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   if (!secret || (req.query || {}).anahtar !== secret) return res.status(401).send("Anahtar hatalı. Adresin sonuna ?anahtar=TELEGRAM_WEBHOOK_SECRET değerini ekle.");
   try {
     const site = siteUrl(req);
-    await tg("setWebhook", { url: `${site}/api/telegram-webhook`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true });
+    await tg("setWebhook", { url: `${site}/api/telegram-webhook`, secret_token: secret, allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
     await tg("setMyCommands", { commands: [{ command: "durum", description: "Yaklaşan son başvurularım" }, { command: "ekle", description: "İlan ekle: Kadro | Kurum | 14.12.2026" }, { command: "sil", description: "Telegram'dan son eklediğim ilanı sil" }, { command: "iptal", description: "Bildirimleri durdur" }] });
     // Sohbetin sol altındaki menü düğmesi: siteyi (ilan ekleme formunu) Telegram içinde açar
     await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "İlan Defteri", web_app: { url: `${site}/?tg=1#ekle` } } });

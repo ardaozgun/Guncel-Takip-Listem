@@ -1,6 +1,6 @@
 // Telegram botuna gelen mesajlar: /start <kod> (hesabı bağlar), /durum, /iptal
 "use strict";
-const { sb, tg, esc, istDate, trDate, daysBetween, siteUrl, formButton } = require("./_lib");
+const { sb, tg, esc, istDate, trDate, daysBetween, siteUrl, formButton, basvurdumKlavye, kisa } = require("./_lib");
 const { parseIlan, notesFrom, stepsFrom } = require("../parse.js");
 
 const TURLER = ["P3", "P93", "P94", "P10", "P48", "P121", "KPSS-B", "Diğer"];
@@ -15,6 +15,42 @@ const YARDIM = "Merhaba! Ben KPSS İlan Defteri'nin botuyum.\n\n" +
   "<b>İlan eklemek için</b> ilan metnini buraya yapıştır ya da bir kanaldaki ilanı bana ilet; defterine eklerim. Kısa yol:\n" +
   "<code>/ekle Zabıt Kâtibi | Adalet Bakanlığı | 14.12.2026</code>\n(isteğe bağlı 4. bölüm: başvuru başlangıcı)\n\n" +
   "/durum · yaklaşan son başvuruların\n/sil · son eklediğin ilanı geri al\n/iptal · bildirimleri durdur";
+
+const DURUM_AD = { takipte: "Başvurmadım", basvurdum: "Başvurdum", sinav: "Sınav / mülakat", kazandim: "Kazandım", olmadi: "Olmadı", vazgectim: "Vazgeçtim" };
+
+// "✓ Başvurdum" düğmesine basıldı: ilanı başvuruldu olarak işaretle, düğmeyi güncelle
+async function handleCallback(cq) {
+  const answer = (text) => tg("answerCallbackQuery", { callback_query_id: cq.id, text }).catch(() => {});
+  const msg = cq.message;
+  const m = String(cq.data || "").match(/^(b|ok):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+  if (!msg || !msg.chat || msg.chat.type !== "private" || !m) return answer("Bu düğme artık geçerli değil.");
+  const chatId = Number(msg.chat.id);
+  if (!Number.isSafeInteger(chatId)) return answer("Bu düğme artık geçerli değil.");
+  const links = await sb(`telegram?chat_id=eq.${chatId}&select=user_id`);
+  if (!links.length) return answer("Bu sohbet bir hesaba bağlı değil.");
+  const ids = links.map((l) => l.user_id).join(",");
+  const id = m[2];
+  const rows = await sb(`ilanlar?id=eq.${id}&user_id=in.(${ids})&select=id,kadro,durum`);
+  let label;
+  if (!rows.length) {
+    await answer("Bu ilan defterinde yok (silinmiş olabilir).");
+    label = "🗑 İlan silinmiş";
+  } else if (rows[0].durum === "takipte") {
+    await sb(`ilanlar?id=eq.${id}&user_id=in.(${ids})&durum=eq.takipte`, { method: "PATCH",
+      body: { durum: "basvurdum", basvuru_tarihi: istDate(0), updated_at: new Date().toISOString() } });
+    await answer("✓ Başvuruldu olarak işaretlendi. Bu ilan için artık hatırlatma gelmeyecek.");
+    label = `✅ Başvuruldu · ${kisa(rows[0].kadro)}`;
+  } else {
+    await answer(`Bu ilan zaten işaretli: ${DURUM_AD[rows[0].durum] || rows[0].durum}`);
+    label = `✅ ${DURUM_AD[rows[0].durum] || "İşaretli"} · ${kisa(rows[0].kadro)}`;
+  }
+  // mesajdaki düğmeyi güncelle (diğer düğmeler olduğu gibi kalır)
+  const kb = msg.reply_markup && msg.reply_markup.inline_keyboard;
+  if (Array.isArray(kb)) {
+    const next = kb.map((row) => row.map((b) => (b.callback_data === `b:${id}` || b.callback_data === `ok:${id}` ? { text: label, callback_data: `ok:${id}` } : b)));
+    await tg("editMessageReplyMarkup", { chat_id: chatId, message_id: msg.message_id, reply_markup: { inline_keyboard: next } }).catch(() => {});
+  }
+}
 
 async function userFor(chatId) {
   const links = await sb(`telegram?chat_id=eq.${chatId}&select=user_id`);
@@ -60,14 +96,20 @@ module.exports = async (req, res) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret || req.headers["x-telegram-bot-api-secret-token"] !== secret) return res.status(401).send("yetkisiz");
 
+  const cq = (req.body || {}).callback_query;
+  if (cq) {
+    try { await handleCallback(cq); } catch (e) { console.error(e); try { await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Bir şeyler ters gitti, sitede işaretle." }); } catch (x) {} }
+    return res.status(200).send("ok");
+  }
+
   const msg = (req.body || {}).message;
   const raw = msg && (typeof msg.text === "string" ? msg.text : typeof msg.caption === "string" ? msg.caption : null);
   if (!msg || raw == null || !msg.chat || msg.chat.type !== "private") return res.status(200).send("ok");
   const chatId = Number(msg.chat.id);
   if (!Number.isSafeInteger(chatId)) return res.status(200).send("ok");
   const text = raw.trim();
-  const reply = (t, withForm) => tg("sendMessage", { chat_id: chatId, text: t, parse_mode: "HTML", disable_web_page_preview: true,
-    reply_markup: withForm ? formButton(siteUrl(req)) : undefined });
+  const reply = (t, withForm, markup) => tg("sendMessage", { chat_id: chatId, text: t, parse_mode: "HTML", disable_web_page_preview: true,
+    reply_markup: markup || (withForm ? formButton(siteUrl(req)) : undefined) });
 
   try {
     if (text.startsWith("/start")) {
@@ -90,13 +132,13 @@ module.exports = async (req, res) => {
       if (!links.length) { await reply("Bu sohbet bir hesaba bağlı değil. Sitede <b>Hesabım → Telegram'ı bağla</b>'ya bas."); return res.status(200).send("ok"); }
       const today = istDate(0);
       const ids = links.map((l) => l.user_id).join(",");
-      const list = await sb(`ilanlar?select=kadro,kurum,baslangic,son_basvuru&durum=eq.takipte&user_id=in.(${ids})&son_basvuru=gte.${today}&order=son_basvuru.asc&limit=8`);
+      const list = await sb(`ilanlar?select=id,kadro,kurum,baslangic,son_basvuru&durum=eq.takipte&user_id=in.(${ids})&son_basvuru=gte.${today}&order=son_basvuru.asc&limit=8`);
       if (!list.length) await reply("Başvurmadığın açık ilan yok 👌");
       else await reply("<b>Yaklaşan son başvurular</b>\n\n" + list.map((it) => {
         const d = daysBetween(today, it.son_basvuru);
         const acil = it.baslangic && it.baslangic > today ? ` · ${esc(trDate(it.baslangic))} açılıyor` : "";
         return `• <b>${esc(it.kadro)}</b> · ${esc(it.kurum)}\n   son gün ${esc(trDate(it.son_basvuru))} (${d === 0 ? "bugün" : d + " gün"})${acil}`;
-      }).join("\n") + (siteUrl(req) ? `\n\n${siteUrl(req)}` : ""));
+      }).join("\n") + "\n\nBaşvurduğun varsa aşağıdan işaretle:" + (siteUrl(req) ? `\n${siteUrl(req)}` : ""), false, basvurdumKlavye(list));
     } else if (text.startsWith("/iptal")) {
       await sb(`telegram?chat_id=eq.${chatId}`, { method: "PATCH", body: { chat_id: null } });
       await reply("Bildirimler durduruldu. Yeniden açmak için sitede <b>Hesabım → Telegram'ı bağla</b>'ya bas.");

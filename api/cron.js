@@ -1,6 +1,6 @@
 // Her sabah Vercel tarafından çağrılır: bugün açılan, 3 gün kalan ve son günü olan ilanlar için mesaj atar.
 "use strict";
-const { sb, tg, esc, istDate, trDate, daysBetween, siteUrl } = require("./_lib");
+const { sb, tg, esc, istDate, trDate, daysBetween, siteUrl, basvurdumKlavye } = require("./_lib");
 
 const BASLIK = { acilis: "📬 Başvurusu bugün açıldı", uc_gun: "⏰ Son başvuruya 3 gün kaldı", son_gun: "🔴 Bugün son gün" };
 const SIRA = ["son_gun", "uc_gun", "acilis"];
@@ -39,8 +39,8 @@ module.exports = async (req, res) => {
           const kalan = daysBetween(d0, x.son_basvuru);
           return `• <b>${esc(x.kadro)}</b> · ${esc(x.kurum)}\n   son gün ${esc(trDate(x.son_basvuru))}${t === "acilis" ? ` (${kalan} gün var)` : ""}`;
         }).join("\n"));
-      const text = parts.join("\n\n") + "\n\nBaşvurduysan sitede “Başvurdum”a bas, bu ilan için bir daha hatırlatmam." + (site ? `\n${site}` : "");
-      try { await tg("sendMessage", { chat_id: l.chat_id, text, parse_mode: "HTML", disable_web_page_preview: true }); gonderilen++; }
+      const text = parts.join("\n\n") + "\n\nBaşvurduysan aşağıdaki düğmeye bas (ya da sitede “Başvurdum”a); bu ilan için bir daha hatırlatmam." + (site ? `\n${site}` : "");
+      try { await tg("sendMessage", { chat_id: l.chat_id, text, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: basvurdumKlavye(list) }); gonderilen++; }
       catch (e) { console.error("gönderilemedi", l.user_id, e.message); }
     }
     return res.status(200).json({ gun: d0, gonderilen });

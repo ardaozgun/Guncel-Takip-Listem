@@ -76,6 +76,8 @@ Sonuçlar her üyenin kendi hesabında (`puanlar` satırındaki `katiplik` alan�
 ## Telegram hatırlatmaları
 Başvurmadığın ilanlar için başvurunun **açıldığı gün**, son güne **3 gün kala** ve **son gün** Telegram'dan
 mesaj gelir (her sabah 09.00–10.00 arası). Bot komutları: `/durum`, `/ekle`, `/sil`, `/iptal`.
+Hatırlatmalarda ve `/durum` listesinde her ilanın altında **✓ Başvurdum** düğmesi vardır; basılınca ilan
+sitede de "Başvurdum" olur ve bir daha hatırlatılmaz.
 
 **Telegram'dan ilan ekleme:** İlan metnini bota yapıştır ya da bir kanaldaki ilanı ilet; bot `parse.js` ile
 alanları çıkarıp ilanı deftere ekler (notlara "Telegram'dan eklendi." yazılır). Kısa yol:
